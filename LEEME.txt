@@ -1,0 +1,52 @@
+CIAO HIDALGOS · Guía de Italia con Tricount compartido (Netlify)
+================================================================
+
+QUÉ HAY EN ESTA CARPETA
+  index.html                      La guía completa (itinerario, mapas, Tricount, checklist…)
+  PORTADA.png                     Foto de portada
+  netlify/functions/expenses.mjs  Función que guarda y lee los gastos (Netlify Blobs)
+  netlify.toml                    Configuración de Netlify
+  package.json                    Dependencia de la función (@netlify/blobs)
+
+ANTES DE SUBIR
+  Copiad en esta misma carpeta las fotos de la galería, con estos nombres exactos:
+  Amsterdam.jpeg, Cafe.jpeg, Newyork1.jpeg, Newyork2.jpeg, Paris.jpeg, Veguilas1.jpeg
+
+IMPORTANTE
+  Arrastrar la carpeta a Netlify («drag and drop») NO publica la función, y sin ella
+  el Tricount vuelve a guardarse solo en cada navegador. Usad una de estas dos vías:
+
+OPCIÓN 1 · GitHub (sin instalar nada)
+  1. En github.com: New repository (privado) → «uploading an existing file» →
+     arrastrad TODO el contenido de esta carpeta (incluida la carpeta «netlify») → Commit.
+  2. En Netlify:
+     - Si ya tenéis la web subida: Site configuration → Build & deploy →
+       Link repository → elegid el repositorio. Se mantiene el mismo enlace.
+     - Si es nueva: Add new site → Import an existing project → GitHub → el repositorio.
+     Build command: vacío · Publish directory: .  (ya lo indica netlify.toml)
+  3. Cada vez que cambiéis algo en GitHub, Netlify lo vuelve a publicar solo.
+
+OPCIÓN 2 · Netlify CLI (si tenéis Node.js instalado)
+  En una terminal, dentro de esta carpeta:
+     npm install
+     npx netlify-cli login
+     npx netlify-cli deploy --build --prod
+  La primera vez pregunta si enlazar una web existente o crear una nueva.
+
+PIN PARA EDITAR (opcional, recomendado)
+  Sin PIN, cualquiera con el enlace puede añadir, editar o borrar gastos.
+  Para exigir un PIN: Netlify → Site configuration → Environment variables →
+  Add a variable → Key: TRICOUNT_PIN · Value: el PIN que queráis → y volved a publicar
+  (Deploys → Trigger deploy). La web pedirá el PIN para editar; ver los gastos sigue
+  siendo libre. Cada navegador recuerda el PIN una vez escrito.
+
+GASTOS ANTIGUOS QUE SE QUEDARON EN UN NAVEGADOR
+  Quien añadió gastos en la versión anterior verá, al abrir la nueva web con el mismo
+  navegador y la misma dirección, un aviso «Este navegador tiene datos que nunca se
+  compartieron» con un botón para subirlos a la lista compartida.
+  Si la dirección de la web cambia, el navegador no los encuentra: en ese caso,
+  añadidlos a mano.
+
+CÓMO COMPROBAR QUE FUNCIONA
+  Junto al título del Tricount aparece «✓ Lista compartida». Si pone «Modo local»,
+  la función no se ha publicado: revisad que se desplegó por GitHub o CLI.

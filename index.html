@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ciao Hidalgos · Italia</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          emerald2: { 50:'#ECFDF5', 100:'#D1FAE5', 300:'#6EE7B7', 400:'#34D399', 500:'#10B981', 600:'#059669', 700:'#047857', 900:'#064E3B' },
+          coral:    { 50:'#FFF1EE', 100:'#FFE0D9', 300:'#FF9F8C', 400:'#FF7A64', 500:'#FF5A43', 600:'#E8432D' },
+          sun:      { 300:'#FFD66B', 400:'#FFC83D' },
+          ink: '#0F1F1A'
+        },
+        fontFamily: {
+          display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+          sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+        },
+        boxShadow: {
+          pop: '0 18px 40px -16px rgba(5,150,105,.45)',
+          card: '0 6px 24px -10px rgba(15,31,26,.18)',
+          coral: '0 14px 30px -12px rgba(255,90,67,.55)'
+        }
+      }
+    }
+  }
+</script>
+<style>
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { background: #F8FFFC; color: #0F1F1A; }
+  .fade-in { animation: fadeIn .4s ease both; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(8px);} to { opacity:1; transform:none;} }
+  .scroll-x { scrollbar-width: none; } .scroll-x::-webkit-scrollbar { display:none; }
+  .check { appearance:none; width:24px; height:24px; border-radius:8px; border:2px solid #6EE7B7; display:grid; place-content:center; cursor:pointer; transition:all .2s; flex-shrink:0; background:#fff; }
+  .check:checked { background:#10B981; border-color:#10B981; transform: scale(1.05); }
+  .check:checked::after { content:"✓"; color:#fff; font-size:14px; font-weight:800; }
+  .done .act-title { text-decoration: line-through; opacity:.5; }
+  .cell-input { background: transparent; border: 1.5px solid transparent; border-radius: 10px; padding: 6px 8px; width: 100%; transition: all .15s; }
+  .cell-input:hover { border-color: #D1FAE5; }
+  .cell-input:focus { outline: none; border-color: #10B981; background: #fff; box-shadow: 0 0 0 4px rgba(16,185,129,.15); }
+  .faq-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s ease; }
+  .faq-open .faq-body { grid-template-rows: 1fr; }
+  .faq-open .faq-icon { transform: rotate(45deg); background:#FF5A43; color:#fff; }
+  .gallery-track { scroll-snap-type: x mandatory; }
+  .gallery-track > * { scroll-snap-align: center; }
+  a.lnk { text-decoration: underline; text-underline-offset: 2px; font-weight: 700; }
+  /* Mapas del día (Leaflet) */
+  .day-map { height: 340px; width: 100%; border-radius: 24px; overflow: hidden; isolation: isolate; z-index: 0; background: #ECFDF5; }
+  @media (min-width: 768px) { .day-map { height: 440px; } }
+  .stop-icon { background: transparent; border: 0; }
+  .stop-pin { width: 32px; height: 32px; border-radius: 9999px; display: grid; place-content: center; color: #fff; font: 800 14px/1 'Plus Jakarta Sans', system-ui, sans-serif; border: 3px solid #fff; box-shadow: 0 6px 14px rgba(15,31,26,.35); }
+  .leaflet-popup-content-wrapper { border-radius: 16px; }
+  .leaflet-popup-content { margin: 12px 14px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+  .leaflet-container { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+</style>
+</head>
+<body class="font-sans antialiased">
+
+<!-- NAV -->
+<header class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-emerald2-100">
+  <nav class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+    <a href="#inicio" class="font-display text-xl sm:text-2xl font-extrabold text-emerald2-600">ciao <span class="text-coral-500">hidalgos!</span></a>
+    <div class="hidden lg:flex items-center gap-5 text-sm font-semibold text-ink/70">
+      <a href="#reservas" class="hover:text-emerald2-600 transition">Reservas</a>
+      <a href="#itinerario" class="hover:text-emerald2-600 transition">Itinerario</a>
+      <a href="#comer" class="hover:text-emerald2-600 transition">Dónde comer</a>
+      <a href="#entradas" class="hover:text-emerald2-600 transition">Entradas y efectivo</a>
+      <a href="#cuentas" class="hover:text-emerald2-600 transition">Cuentas</a>
+      <a href="#consejos" class="hover:text-emerald2-600 transition">Checklist</a>
+    </div>
+    <a href="#itinerario" class="text-sm font-bold bg-coral-500 text-white px-5 py-2.5 rounded-full shadow-coral hover:bg-coral-600 hover:-translate-y-0.5 transition">Ver plan</a>
+  </nav>
+</header>
+
+<!-- HERO -->
+<section id="inicio" class="relative overflow-hidden bg-gradient-to-br from-emerald2-500 via-emerald2-400 to-teal-300">
+  <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-coral-400/40 blur-3xl"></div>
+  <div class="absolute -bottom-32 -left-20 w-[28rem] h-[28rem] rounded-full bg-sun-300/40 blur-3xl"></div>
+  <div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-28 sm:pt-16 sm:pb-36 grid lg:grid-cols-[1.05fr,1fr] gap-10 lg:gap-12 items-center">
+   <div class="order-2 lg:order-1">
+    <span class="inline-flex items-center gap-2 bg-white/25 text-white border border-white/40 rounded-full px-4 py-1.5 text-xs font-bold tracking-widest uppercase backdrop-blur">
+      ✈️ 6 — 12 diciembre 2026 · Low-cost, local y a pie
+    </span>
+    <h1 class="font-display text-white font-extrabold mt-5 leading-[.9] drop-shadow-sm">
+      <span class="block text-[3.6rem] sm:text-8xl lg:text-[7.5rem] tracking-tight">CIAO</span>
+      <span class="inline-block bg-coral-500 text-white px-4 rounded-3xl -rotate-2 mt-2 text-[3.1rem] sm:text-7xl lg:text-[6.2rem] tracking-tight shadow-coral">HIDALGOS</span>
+    </h1>
+    <p class="text-white text-lg sm:text-2xl font-semibold leading-snug mt-6 max-w-xl">
+      Los Hidalgo en una nueva aventura por
+      <span class="bg-white text-emerald2-600 px-2 rounded-lg font-extrabold">Venecia</span>,
+      <span class="bg-white text-coral-500 px-2 rounded-lg font-extrabold">Florencia</span> y
+      <span class="bg-sun-300 text-ink px-2 rounded-lg font-extrabold">Pisa</span>.
+    </p>
+
+    <div class="mt-9">
+      <p class="text-white text-xs uppercase tracking-widest font-bold mb-3">Despegamos con Ryanair en</p>
+      <div id="countdown" class="grid grid-cols-4 gap-2 sm:gap-4 max-w-xl">
+        <div class="bg-white rounded-3xl py-4 sm:py-5 text-center shadow-pop"><div id="cd-d" class="font-display text-3xl sm:text-5xl font-extrabold text-emerald2-600">--</div><div class="text-[11px] sm:text-xs uppercase tracking-wider font-bold text-ink/50 mt-1">días</div></div>
+        <div class="bg-white rounded-3xl py-4 sm:py-5 text-center shadow-pop"><div id="cd-h" class="font-display text-3xl sm:text-5xl font-extrabold text-emerald2-600">--</div><div class="text-[11px] sm:text-xs uppercase tracking-wider font-bold text-ink/50 mt-1">horas</div></div>
+        <div class="bg-white rounded-3xl py-4 sm:py-5 text-center shadow-pop"><div id="cd-m" class="font-display text-3xl sm:text-5xl font-extrabold text-emerald2-600">--</div><div class="text-[11px] sm:text-xs uppercase tracking-wider font-bold text-ink/50 mt-1">min</div></div>
+        <div class="bg-coral-500 rounded-3xl py-4 sm:py-5 text-center shadow-coral"><div id="cd-s" class="font-display text-3xl sm:text-5xl font-extrabold text-white">--</div><div class="text-[11px] sm:text-xs uppercase tracking-wider font-bold text-white/85 mt-1">seg</div></div>
+      </div>
+      <p class="text-white/90 text-sm mt-3 font-medium">Domingo 6 de diciembre · 09:40 h · Madrid → Venecia Marco Polo</p>
+    </div>
+   </div>
+
+   <!-- FOTO DE PORTADA -->
+   <div class="order-1 lg:order-2 relative">
+     <div class="absolute -inset-3 sm:-inset-4 bg-coral-400 rounded-[40px] rotate-3"></div>
+     <div class="absolute -inset-3 sm:-inset-4 bg-sun-300 rounded-[40px] -rotate-2 opacity-80"></div>
+     <figure class="relative rounded-[32px] overflow-hidden border-[6px] border-white shadow-pop aspect-[3/2] bg-gradient-to-br from-emerald2-300 to-teal-200">
+       <div class="absolute inset-0 grid place-content-center text-7xl">💚</div>
+       <img src="PORTADA.png" alt="Los Hidalgo" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()">
+     </figure>
+     <div class="absolute -bottom-5 left-4 sm:left-6 bg-white rounded-2xl shadow-card px-4 py-2.5 flex items-center gap-2 -rotate-2">
+       <span class="text-xl">🇮🇹</span><span class="font-display font-extrabold text-sm sm:text-base">Venecia · Florencia · Pisa</span>
+     </div>
+     <div class="absolute -top-5 -right-1 sm:-right-3 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-emerald2-600 text-white grid place-content-center text-center font-display font-extrabold leading-none shadow-pop rotate-12 border-4 border-white">
+       <span class="text-lg sm:text-2xl">7</span><span class="text-[9px] sm:text-[10px] uppercase tracking-wider">días</span>
+     </div>
+   </div>
+  </div>
+  <svg class="absolute bottom-0 left-0 w-full text-[#F8FFFC]" viewBox="0 0 1440 90" preserveAspectRatio="none" fill="currentColor"><path d="M0,50 C300,95 600,5 900,40 C1150,70 1300,80 1440,45 L1440,90 L0,90 Z"/></svg>
+</section>
+
+<!-- RESUMEN -->
+<section class="max-w-6xl mx-auto px-4 sm:px-6 -mt-16 relative z-10">
+  <div class="grid grid-cols-3 gap-3 sm:gap-5">
+    <div class="rounded-3xl p-4 sm:p-6 bg-emerald2-500 text-white shadow-pop"><div class="text-3xl">🛶</div><div class="font-display text-lg sm:text-2xl font-extrabold mt-2">Venecia</div><div class="text-xs sm:text-sm text-white/85 font-medium">Dom 6 — Mié 9 · Locanda delle Acque</div></div>
+    <div class="rounded-3xl p-4 sm:p-6 bg-coral-500 text-white shadow-coral"><div class="text-3xl">🎨</div><div class="font-display text-lg sm:text-2xl font-extrabold mt-2">Florencia</div><div class="text-xs sm:text-sm text-white/85 font-medium">Mié 9 — Sáb 12 · PLUS Florence</div></div>
+    <div class="rounded-3xl p-4 sm:p-6 bg-sun-400 text-ink shadow-card"><div class="text-3xl">🗼</div><div class="font-display text-lg sm:text-2xl font-extrabold mt-2">Pisa</div><div class="text-xs sm:text-sm text-ink/70 font-medium">Sáb 12 · vuelo 22:35 h</div></div>
+  </div>
+  <div class="bg-white rounded-3xl shadow-card mt-5 p-5 sm:px-8">
+    <div class="flex justify-between text-xs font-bold text-ink/60 mb-1.5"><span>Itinerario completado</span><span id="progress-label">0 / 0</span></div>
+    <div class="h-2.5 bg-emerald2-50 rounded-full overflow-hidden"><div id="progress-bar" class="h-full bg-gradient-to-r from-emerald2-400 to-coral-400 rounded-full transition-all duration-500" style="width:0%"></div></div>
+  </div>
+</section>
+
+<!-- RESERVAS -->
+<section id="reservas" class="max-w-6xl mx-auto px-4 sm:px-6 pt-20">
+  <p class="text-coral-500 text-xs uppercase tracking-widest font-extrabold">Estado de reservas y logística</p>
+  <h2 class="font-display text-3xl sm:text-5xl font-extrabold mt-1">Todo lo confirmado ✅</h2>
+  <p class="text-ink/60 mt-2 max-w-2xl">Llevad todas las reservas en el móvil. Las direcciones abren Google Maps.</p>
+  <div id="res-grid" class="grid md:grid-cols-2 gap-4 mt-8"></div>
+</section>
+
+<!-- GALERÍA -->
+<section id="aventuras" class="max-w-6xl mx-auto px-4 sm:px-6 pt-20">
+  <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+    <div>
+      <p class="text-coral-500 text-xs uppercase tracking-widest font-extrabold">Álbum de pareja</p>
+      <h2 class="font-display text-3xl sm:text-5xl font-extrabold mt-1">Nuestras Aventuras 📸</h2>
+      <p class="text-ink/60 mt-2 max-w-xl">Lo que llevamos recorrido juntos. Italia será el siguiente capítulo.</p>
+    </div>
+    <div class="flex gap-2">
+      <button id="gal-prev" class="w-12 h-12 rounded-full bg-white border-2 border-emerald2-100 hover:border-emerald2-400 text-xl font-bold transition" aria-label="Anterior">←</button>
+      <button id="gal-next" class="w-12 h-12 rounded-full bg-emerald2-500 text-white hover:bg-emerald2-600 text-xl font-bold shadow-pop transition" aria-label="Siguiente">→</button>
+    </div>
+  </div>
+  <div id="gallery" class="gallery-track scroll-x flex gap-4 overflow-x-auto mt-8 pb-4"></div>
+</section>
+
+<!-- LIGHTBOX -->
+<div id="lightbox" class="fixed inset-0 z-[100] bg-ink/90 backdrop-blur hidden items-center justify-center p-4">
+  <button id="lb-close" class="absolute top-4 right-4 w-12 h-12 rounded-full bg-white/15 text-white text-2xl hover:bg-white/25" aria-label="Cerrar">✕</button>
+  <button id="lb-prev" class="absolute left-3 sm:left-6 w-12 h-12 rounded-full bg-white/15 text-white text-2xl hover:bg-white/25" aria-label="Anterior">←</button>
+  <figure class="max-w-4xl w-full">
+    <img id="lb-img" class="w-full max-h-[78vh] object-contain rounded-2xl" alt="">
+    <figcaption id="lb-cap" class="text-center text-white font-display text-xl font-extrabold mt-4"></figcaption>
+  </figure>
+  <button id="lb-next" class="absolute right-3 sm:right-6 w-12 h-12 rounded-full bg-white/15 text-white text-2xl hover:bg-white/25" aria-label="Siguiente">→</button>
+</div>
+
+<!-- ITINERARIO -->
+<section id="itinerario" class="max-w-6xl mx-auto px-4 sm:px-6 pt-20">
+  <p class="text-coral-500 text-xs uppercase tracking-widest font-extrabold">Domingo a sábado</p>
+  <h2 class="font-display text-3xl sm:text-5xl font-extrabold mt-1">Itinerario día a día</h2>
+  <p class="text-ink/60 mt-2 max-w-2xl">Todo a pie, salvo los traslados. Marcad cada actividad al completarla.</p>
+
+  <div class="grid gap-4 mt-8">
+    <!-- Nota cultural -->
+    <div id="horarios" class="rounded-[28px] bg-gradient-to-br from-sun-300/40 to-white border-2 border-sun-400 p-5 sm:p-6">
+      <div class="flex items-center gap-3">
+        <span class="w-12 h-12 rounded-2xl bg-sun-400 grid place-content-center text-2xl">🕐</span>
+        <div><div class="text-[11px] font-extrabold uppercase tracking-wider text-coral-500">Anotación cultural para españoles</div>
+        <h3 class="font-display text-xl font-extrabold leading-tight">En Italia se come antes</h3></div>
+      </div>
+      <div class="grid md:grid-cols-2 gap-3 mt-4">
+        <div class="bg-white rounded-2xl p-4">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-emerald2-700">🍝 Mediodía</div>
+          <p class="text-sm mt-1.5">Pico entre <b>12:30 y 14:00 h</b>. Muchas trattorias cierran la cocina sobre las <b>15:00–15:30 h</b>.</p>
+          <p class="text-sm mt-1.5 text-ink/70">Comeremos como pronto a las <b>14:00 h</b>: id con margen a los sitios de mesa para no pillar el cierre de turno.</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-coral-600">🍷 Noche</div>
+          <p class="text-sm mt-1.5">Pico entre <b>19:30 y 21:00 h</b>. Muchas cocinas cierran entre las <b>22:00 y las 22:30 h</b>.</p>
+          <p class="text-sm mt-1.5 text-ink/70">Cenaremos como pronto a las <b>20:00 h</b>, salvo el jueves tras el tour nocturno (~21:15 h).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="day-tabs" class="scroll-x flex gap-2.5 overflow-x-auto mt-8 pb-2"></div>
+  <div id="day-panel" class="mt-6"></div>
+  <div id="day-map-slot" class="mt-5"></div>
+</section>
+
+<!-- RESTAURANTES -->
+<section id="comer" class="max-w-6xl mx-auto px-4 sm:px-6 pt-20">
+  <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+    <div>
+      <p class="text-coral-500 text-xs uppercase tracking-widest font-extrabold">Directorio de locales</p>
+      <h2 class="font-display text-3xl sm:text-5xl font-extrabold mt-1">Dónde comer 🍝</h2>
+      <p class="text-ink/60 mt-2 max-w-2xl">Zona, horario orientativo, qué pedir, precio medio por persona y a qué hora llegar sin reserva. Repasad los <a href="#horarios" class="lnk text-coral-600">horarios de comida en Italia</a>.</p>
+    </div>
+    <div id="food-filters" class="flex gap-2 flex-wrap"></div>
+  </div>
+  <div class="mt-5 rounded-2xl bg-sun-300/30 px-4 py-3 text-sm font-semibold">⚠️ Los horarios son orientativos: verificadlos en Google Maps o en el propio local antes de ir, sobre todo el domingo 6 y el martes 8 (festivo).</div>
+  <div id="food-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-6"></div>
+</section>
+
+<!-- ENTRADAS Y EFECTIVO -->
+<section id="entradas" class="max-w-6xl mx-auto px-4 sm:px-6 pt-20">
+  <p class="text-coral-500 text-xs uppercase tracking-widest font-extrabold">Qué comprar o decidir allí</p>
+  <h2 class="font-display text-3xl sm:text-5xl font-extrabold mt-1">Entradas y efectivo 🎟️</h2>
+  <p class="text-ink/60 mt-2 max-w-2xl">Qué ya está reservado, qué es gratis y qué se decide sobre la marcha según cola y ganas.</p>
+  <div id="faq" class="grid md:grid-cols-2 gap-4 mt-8 items-start"></div>
+
+  <div class="grid lg:grid-cols-[1fr,1.1fr] gap-5 mt-8">
+    <div class="bg-white rounded-[28px] shadow-card p-6 sm:p-8">
+      <h3 class="font-display text-2xl font-extrabold">💶 Efectivo y gastos menores</h3>
+      <p class="text-sm text-ink/60 mt-1">Llevad billetes pequeños y monedas para:</p>
+      <ul class="mt-4 grid gap-2 text-sm">
+        <li class="flex gap-2"><span>🙋</span><span><b>Propinas de los free tours</b> (3 tours): en efectivo y en billetes pequeños.</span></li>
+        <li class="flex gap-2"><span>🛶</span><span><b>Traghetto de Venecia</b>: 2 € por persona, solo efectivo.</span></li>
+        <li class="flex gap-2"><span>🍷</span><span><b>Bacari y comida callejera</b>: cicchetti, ombre de vino y porciones.</span></li>
+        <li class="flex gap-2"><span>🧳</span><span><b>Consigna en Pisa</b>: ~6 € por maleta.</span></li>
+        <li class="flex gap-2"><span>🚋</span><span><b>Transportes locales puntuales</b>: tranvía, tren a Mestre y PisaMover.</span></li>
+      </ul>
+    </div>
+    <div class="bg-white rounded-[28px] shadow-card p-6 sm:p-8">
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <h3 class="font-display text-2xl font-extrabold">📊 Gastos menores previstos</h3>
+        <span class="text-xs font-bold bg-emerald2-50 text-emerald2-700 rounded-full px-3 py-1">2 personas · estimado</span>
+      </div>
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead><tr class="text-left text-[11px] uppercase tracking-wider text-ink/50"><th class="py-2 pr-2">Concepto</th><th class="py-2 pr-2">Cálculo</th><th class="py-2 text-right">Total</th></tr></thead>
+          <tbody id="minor-body" class="divide-y divide-emerald2-50"></tbody>
+          <tfoot id="minor-foot"></tfoot>
+        </table>
+      </div>
+      <p class="text-xs text-ink/50 mt-3">Propina orientativa: 10 € por persona y tour. No incluye comidas, entradas opcionales ni la tasa turística.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TRICOUNT -->
+<section id="cuentas" class="max-w-6xl mx-auto px-4 sm:px-6 pt-20">
+  <p class="text-coral-500 text-xs uppercase tracking-widest font-extrabold">Tricount</p>
+  <h2 class="font-display text-3xl sm:text-5xl font-extrabold mt-1">Cuentas claras 💸</h2>
+  <p class="text-ink/60 mt-2 max-w-2xl">Lista compartida: los gastos que añada o edite cualquiera con el enlace aparecen para todos. El reparto 50/50 se recalcula al instante.</p>
+  <div class="flex flex-wrap items-center gap-3 mt-4">
+    <span id="sync-status" class="text-xs font-bold rounded-full px-3 py-1.5 bg-gray-100 text-ink/60">Sincronizando…</span>
+    <button id="tc-refresh" type="button" class="text-xs font-bold rounded-full px-3 py-1.5 bg-white border-2 border-emerald2-100 hover:border-emerald2-400 transition">↻ Actualizar</button>
+    <label id="pin-box" class="hidden items-center gap-2 text-xs font-bold">🔒 PIN para editar
+      <input id="tc-pin" type="password" inputmode="numeric" autocomplete="off" class="w-24 rounded-full border-2 border-emerald2-100 px-3 py-1 focus:outline-none focus:border-emerald2-400">
+    </label>
+  </div>
+  <div id="migrate-box" class="mt-4"></div>
+
+  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+    <div class="rounded-3xl bg-gradient-to-br from-emerald2-500 to-emerald2-400 text-white p-5 shadow-pop">
+      <div class="text-xs font-bold uppercase tracking-wider text-white/85">Presupuesto acumulado</div>
+      <div id="t-total" class="font-display text-3xl font-extrabold mt-1">0 €</div>
+      <div id="t-pp" class="text-sm text-white/85 font-medium">0 € por persona</div>
+    </div>
+    <div class="rounded-3xl bg-white p-5 shadow-card border-2 border-emerald2-100">
+      <div class="text-xs font-bold uppercase tracking-wider text-ink/50">Pagado por Patri</div>
+      <div id="t-patri" class="font-display text-3xl font-extrabold text-emerald2-600 mt-1">0 €</div>
+      <div id="t-patri-bal" class="text-sm font-semibold"></div>
+    </div>
+    <div class="rounded-3xl bg-white p-5 shadow-card border-2 border-coral-100">
+      <div class="text-xs font-bold uppercase tracking-wider text-ink/50">Pagado por Víctor</div>
+      <div id="t-victor" class="font-display text-3xl font-extrabold text-coral-500 mt-1">0 €</div>
+      <div id="t-victor-bal" class="text-sm font-semibold"></div>
+    </div>
+    <div class="rounded-3xl bg-ink text-white p-5 shadow-card">
+      <div class="text-xs font-bold uppercase tracking-wider text-white/60">Balance final</div>
+      <div id="t-settle" class="font-display text-xl font-extrabold mt-1 leading-tight">—</div>
+      <div id="t-pending" class="text-xs text-sun-300 font-semibold mt-2"></div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-[28px] shadow-card mt-5 overflow-hidden">
+    <div class="hidden md:grid grid-cols-[1fr,150px,170px,130px,48px] gap-3 px-6 py-3 bg-emerald2-50 text-xs font-extrabold uppercase tracking-wider text-emerald2-700">
+      <div>Concepto</div><div>Importe (€)</div><div>Pagado por</div><div>Estado</div><div></div>
+    </div>
+    <div id="expense-list" class="divide-y divide-emerald2-50"></div>
+    <form id="add-form" class="grid md:grid-cols-[1fr,150px,170px,auto] gap-3 p-5 sm:p-6 bg-gradient-to-r from-coral-50 to-emerald2-50 border-t border-emerald2-100">
+      <input id="new-name" required placeholder="Nuevo gasto (ej. Consigna Pisa)" class="rounded-2xl border-2 border-white bg-white px-4 py-3 text-sm focus:outline-none focus:border-emerald2-400">
+      <input id="new-amount" required type="number" step="0.01" min="0" placeholder="Importe €" class="rounded-2xl border-2 border-white bg-white px-4 py-3 text-sm focus:outline-none focus:border-emerald2-400">
+      <select id="new-payer" class="rounded-2xl border-2 border-white bg-white px-4 py-3 text-sm font-semibold focus:outline-none focus:border-emerald2-400">
+        <option>Patri</option><option>Víctor</option>
+      </select>
+      <button class="rounded-2xl bg-coral-500 hover:bg-coral-600 text-white font-bold px-6 py-3 text-sm shadow-coral transition hover:-translate-y-0.5">＋ Añadir nuevo gasto</button>
+    </form>
+  </div>
+</section>
+
+<!-- CONSEJOS + CHECKLIST + EMERGENCIAS -->
+<section id="consejos" class="max-w-6xl mx-auto px-4 sm:px-6 pt-20 pb-20">
+  <p class="text-coral-500 text-xs uppercase tracking-widest font-extrabold">Antes de salir</p>
+  <h2 class="font-display text-3xl sm:text-5xl font-extrabold mt-1">Consejos y checklist ✅</h2>
+  <div id="arrival-box" class="grid lg:grid-cols-2 gap-4 mt-8"></div>
+  <div id="tips-grid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4"></div>
+
+  <div class="grid lg:grid-cols-[1.3fr,1fr] gap-5 mt-8">
+    <div class="bg-white rounded-[28px] shadow-card p-6 sm:p-8">
+      <div class="flex items-center justify-between gap-3">
+        <h3 class="font-display text-2xl font-extrabold">Checklist de viaje</h3>
+        <span id="check-count" class="text-sm font-bold bg-emerald2-50 text-emerald2-700 rounded-full px-4 py-1.5">0/0</span>
+      </div>
+      <div class="h-2 bg-emerald2-50 rounded-full overflow-hidden mt-4"><div id="check-bar" class="h-full bg-emerald2-500 rounded-full transition-all duration-500" style="width:0%"></div></div>
+      <div id="checklist" class="grid sm:grid-cols-2 gap-2.5 mt-5"></div>
+    </div>
+    <div class="bg-gradient-to-br from-coral-500 to-coral-400 rounded-[28px] shadow-coral p-6 sm:p-8 text-white">
+      <h3 class="font-display text-2xl font-extrabold">🚨 Emergencias en Italia</h3>
+      <div id="emergency" class="mt-5 grid gap-2.5"></div>
+      <p class="text-xs text-white/85 mt-4">Verificad los teléfonos consulares actualizados en exteriores.gob.es y registraos en el Registro de Viajeros antes de salir.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="bg-emerald2-900 text-white/80">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 flex flex-col sm:flex-row justify-between gap-4 text-sm">
+    <p class="font-display text-white text-2xl font-extrabold">Ciao Hidalgos · Buon viaggio <span class="text-coral-400">♥</span></p>
+    <button id="reset-btn" class="self-start sm:self-auto text-xs font-semibold border border-white/30 rounded-full px-4 py-2 hover:bg-white/10 transition">Reiniciar itinerario y checklist</button>
+  </div>
+</footer>
+
+<script>
+/* ================= UTILIDADES Y ESTADO ================= */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const DEFAULT_EXPENSES = [
+  { id: 1, name: 'Vuelos Ryanair', amount: 143.34, payer: 'Patri', status: 'Pagado' },
+  { id: 2, name: 'Tren Florencia → Pisa', amount: 19.60, payer: 'Patri', status: 'Pagado' },
+  { id: 3, name: 'FlixBus Venecia → Florencia', amount: 36.47, payer: 'Víctor', status: 'Pagado' },
+  { id: 4, name: 'Apartamento Florencia (PLUS Florence)', amount: 173.69, payer: 'Patri', status: 'Estimado' },
+  { id: 5, name: 'Alojamiento Venecia (Locanda delle Acque)', amount: null, payer: 'Víctor', status: 'Pendiente' }
+];
+// v8: itinerario y checklist nuevos (claves nuevas); las cuentas conservan la clave anterior para no perder lo editado.
+let state = {
+  done: store.get('v11_done', {}),
+  day: store.get('v8_day', 0),
+  checks: store.get('v8_checks', {}),
+  expenses: store.get('tc_cache', null) || store.get('v3_expenses', DEFAULT_EXPENSES)
+};
+const save = () => { store.set('v11_done', state.done); store.set('v8_day', state.day); store.set('v8_checks', state.checks); store.set(window.tcOnline ? 'tc_cache' : 'v3_expenses', state.expenses); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+const eur = n => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
+const maps = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+const ext = (href, label, cls = 'text-coral-600') => `<a href="${href}" target="_blank" rel="noopener" class="lnk ${cls}">${label} ↗</a>`;
+
+/* ================= COUNTDOWN ================= */
+const TARGET = new Date('2026-12-06T09:40:00+01:00').getTime();
+const pad = n => String(n).padStart(2, '0');
+function tick() {
+  const diff = TARGET - Date.now();
+  if (diff <= 0) {
+    document.getElementById('countdown').innerHTML = '<div class="col-span-4 bg-white text-emerald2-600 rounded-3xl py-6 text-center font-display font-extrabold text-2xl sm:text-3xl shadow-pop">¡Estamos en Italia! 🇮🇹</div>';
+    return clearInterval(cdTimer);
+  }
+  document.getElementById('cd-d').textContent = Math.floor(diff / 864e5);
+  document.getElementById('cd-h').textContent = pad(Math.floor(diff / 36e5) % 24);
+  document.getElementById('cd-m').textContent = pad(Math.floor(diff / 6e4) % 60);
+  document.getElementById('cd-s').textContent = pad(Math.floor(diff / 1e3) % 60);
+}
+const cdTimer = setInterval(tick, 1000); tick();
+
+/* ================= DATOS CONFIRMADOS ================= */
+const PLACES = {
+  locanda: { name: 'Locanda delle Acque', addr: 'Calle San Marco 4491, 30124 Venezia' },
+  plus:    { name: 'PLUS Florence', addr: 'Via Santa Caterina d’Alessandria 15, 50129 Firenze' },
+  fondaco: { name: 'Mirador T Fondaco dei Tedeschi', addr: 'Calle del Fontego dei Tedeschi, 30124 Venezia VE' },
+  flix:    { name: 'Parada FlixBus Mestre', addr: 'Via Cà Marcello 15, 30172 Venezia Mestre' }
+};
+const TOURS = {
+  ven: { day: 'Mar 8 dic · 10:00 h', name: 'Maravillas de Venecia: San Marco panorámico', url: 'https://www.guruwalk.com/es/walks/48992-free-tour-maravillas-de-venecia-imprescindible-san-marco-panoramico?utm_source=share&utm_medium=navigator', city: 'Venecia' },
+  flo1: { day: 'Jue 10 dic · 11:30 h', name: 'Cuentos del Renacimiento y los Médici', url: 'https://www.guruwalk.com/es/walks/784-el-mejor-tour-en-florencia-cuentos-del-renacimiento-y-los-medici?utm_source=share&utm_medium=navigator', city: 'Florencia' },
+  flo2: { day: 'Jue 10 dic · 19:15 h', name: 'El Lado Oscuro de Florencia: Misterios y Leyendas', url: 'https://www.guruwalk.com/es/walks/41450-free-tour-el-lado-oscuro-de-florencia-misterios-y-leyendas?utm_source=share&utm_medium=navigator', city: 'Florencia' }
+};
+
+/* ================= RESERVAS ================= */
+const badge = (txt, cls) => `<span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${cls}">${txt}</span>`;
+const OK = badge('Confirmado', 'bg-emerald2-500 text-white');
+function renderReservas() {
+  const card = (icon, title, inner, tone = 'emerald') => `
+    <div class="bg-white rounded-[28px] shadow-card p-5 sm:p-6 border-2 ${tone === 'coral' ? 'border-coral-100' : 'border-emerald2-100'}">
+      <div class="flex items-center gap-3"><span class="w-11 h-11 rounded-2xl ${tone === 'coral' ? 'bg-coral-50' : 'bg-emerald2-50'} grid place-content-center text-2xl shrink-0">${icon}</span>
+      <h3 class="font-display text-xl font-extrabold leading-tight">${title}</h3></div>
+      <div class="mt-4 grid gap-2.5">${inner}</div>
+    </div>`;
+  const row = (head, body, extra = '') => `<div class="rounded-2xl bg-gray-50 p-3.5"><div class="flex items-start justify-between gap-2 flex-wrap">${head}${extra}</div>${body ? `<div class="text-sm text-ink/70 mt-1">${body}</div>` : ''}</div>`;
+
+  document.getElementById('res-grid').innerHTML =
+    card('🏨', 'Alojamientos',
+      row(`<div><div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald2-700">Venecia · 6–9 dic</div><div class="font-bold">${PLACES.locanda.name}</div></div>`, `${PLACES.locanda.addr} · ${ext(maps(PLACES.locanda.addr), 'Mapa')}`, OK) +
+      row(`<div><div class="text-[11px] font-extrabold uppercase tracking-wider text-coral-600">Florencia · 9–12 dic</div><div class="font-bold">${PLACES.plus.name}</div></div>`, `${PLACES.plus.addr} · ${ext(maps(PLACES.plus.addr), 'Mapa')}`, OK)) +
+    card('👀', 'Mirador T Fondaco dei Tedeschi',
+      row(`<div><div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald2-700">Lunes 7 dic · 16:15 h</div><div class="font-bold">Visita gratuita de 15 min</div></div>`,
+        `Llegad <b>10–15 min antes</b> con la reserva en el móvil.<br>${PLACES.fondaco.addr} · ${ext(maps(PLACES.fondaco.addr), 'Mapa')}`, OK), 'coral') +
+    card('🙋', 'Free tours (1 en Venecia, 2 en Florencia)',
+      Object.values(TOURS).map(t => row(`<div><div class="text-[11px] font-extrabold uppercase tracking-wider ${t.city === 'Venecia' ? 'text-emerald2-700' : 'text-coral-600'}">${t.city} · ${t.day}</div><div class="font-bold">${t.name}</div></div>`, ext(t.url, 'Ver reserva en GuruWalk'), OK)).join('') +
+      `<p class="text-xs text-ink/55">💶 Propina al final de cada tour, en efectivo y en billetes pequeños.</p>`) +
+    card('🚆', 'Transporte reservado',
+      row(`<div><div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald2-700">Mié 9 dic · Venecia → Florencia</div><div class="font-bold">A pie + tren + FlixBus + tranvía</div></div>`,
+        `<ol class="list-decimal ml-4 mt-1 space-y-0.5">
+          <li>A pie a <b>Venezia Santa Lucia</b> (~20 min).</li>
+          <li>Tren regional a <b>Venezia Mestre</b> (1,45 €).</li>
+          <li><b>FlixBus 10:45 h</b> desde Via Cà Marcello 15 → Firenze Villa Costanza (~14:00 h). ${ext(maps(PLACES.flix.addr), 'Mapa parada')}</li>
+          <li>Tranvía <b>T1</b> hasta <b>Strozzi – Fallaci</b> (1,70 €).</li>
+        </ol>`, OK) +
+      row(`<div><div class="text-[11px] font-extrabold uppercase tracking-wider text-coral-600">Sáb 12 dic · Florencia → Pisa → Madrid</div><div class="font-bold">Tren 11:00–11:51 h + PisaMover</div></div>`,
+        `Regional Firenze SMN → Pisa Centrale (~9,80 €) · consigna (~6 €/maleta) · PisaMover (~6,50 €) al aeropuerto · <b>vuelo a Madrid 22:35 h</b>.`, OK), 'coral');
+}
+
+/* ================= GALERÍA ================= */
+const photos = [
+  { src: 'Amsterdam.jpeg', cap: 'Ámsterdam', emoji: '🚲' },
+  { src: 'Cafe.jpeg', cap: 'Un café juntos', emoji: '☕' },
+  { src: 'Newyork1.jpeg', cap: 'Nueva York', emoji: '🗽' },
+  { src: 'Newyork2.jpeg', cap: 'Nueva York', emoji: '🏙️' },
+  { src: 'Paris.jpeg', cap: 'París', emoji: '🥐' },
+  { src: 'Veguilas1.jpeg', cap: 'Veguilas', emoji: '🌿' }
+];
+const gradients = ['from-emerald2-400 to-teal-300', 'from-coral-400 to-sun-300', 'from-emerald2-500 to-emerald2-300', 'from-coral-500 to-coral-300', 'from-sun-400 to-coral-300', 'from-teal-400 to-emerald2-300', 'from-emerald2-400 to-sun-300'];
+let lbIndex = 0;
+function renderGallery() {
+  document.getElementById('gallery').innerHTML = photos.map((p, i) => `
+    <button data-i="${i}" class="gal-item group relative shrink-0 w-[78%] sm:w-[46%] lg:w-[31%] aspect-[4/5] rounded-[28px] overflow-hidden shadow-card hover:shadow-pop transition ${i % 2 ? 'lg:mt-8' : ''}">
+      <div class="absolute inset-0 bg-gradient-to-br ${gradients[i % gradients.length]} grid place-content-center text-7xl">${p.emoji}</div>
+      <img src="${p.src}" alt="${p.cap}" loading="lazy" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.remove()">
+      <div class="absolute inset-x-0 bottom-0 p-5 bg-gradient-to-t from-ink/75 to-transparent text-left">
+        <span class="font-display text-white text-2xl font-extrabold">${p.cap}</span>
+      </div>
+    </button>`).join('') +
+    `<div class="shrink-0 w-[78%] sm:w-[46%] lg:w-[31%] aspect-[4/5] rounded-[28px] border-4 border-dashed border-coral-300 bg-coral-50 grid place-content-center text-center p-6">
+      <div class="text-6xl">🇮🇹</div><div class="font-display text-2xl font-extrabold text-coral-500 mt-3">Italia</div><div class="text-sm text-ink/60 mt-1">Próximamente · Dic 2026</div>
+    </div>`;
+  document.querySelectorAll('.gal-item').forEach(b => b.addEventListener('click', () => openLb(+b.dataset.i)));
+}
+const track = () => document.getElementById('gallery');
+document.getElementById('gal-prev').onclick = () => track().scrollBy({ left: -track().clientWidth * .8, behavior: 'smooth' });
+document.getElementById('gal-next').onclick = () => track().scrollBy({ left: track().clientWidth * .8, behavior: 'smooth' });
+function openLb(i) {
+  lbIndex = (i + photos.length) % photos.length;
+  const p = photos[lbIndex], img = document.getElementById('lb-img');
+  img.style.display = '';
+  img.onerror = () => { img.style.display = 'none'; };
+  img.src = p.src; img.alt = p.cap;
+  document.getElementById('lb-cap').textContent = `${p.emoji} ${p.cap}`;
+  const lb = document.getElementById('lightbox'); lb.classList.remove('hidden'); lb.classList.add('flex');
+}
+function closeLb() { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); }
+document.getElementById('lb-close').onclick = closeLb;
+document.getElementById('lb-prev').onclick = () => openLb(lbIndex - 1);
+document.getElementById('lb-next').onclick = () => openLb(lbIndex + 1);
+document.getElementById('lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox') closeLb(); });
+document.addEventListener('keydown', e => {
+  if (document.getElementById('lightbox').classList.contains('hidden')) return;
+  if (e.key === 'Escape') closeLb(); if (e.key === 'ArrowLeft') openLb(lbIndex - 1); if (e.key === 'ArrowRight') openLb(lbIndex + 1);
+});
+
+/* ================= BLOQUES DE LLEGADA ================= */
+const MAP_TRIESTINA = maps('Triestina Tessera fermata ACTV, Venezia');
+const busCompare = `
+  <div class="grid sm:grid-cols-2 gap-2.5">
+    <div class="rounded-2xl bg-emerald2-500 text-white p-3.5 shadow-pop">
+      <div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold uppercase tracking-wider text-white/85">Plan · Directo</span><span class="text-sm font-extrabold bg-white text-emerald2-700 px-2.5 py-0.5 rounded-full">10,00 €</span></div>
+      <p class="text-sm mt-1.5">Autobús <b>ATVO</b> o <b>ACTV Línea 5</b> desde la propia terminal hasta <b>Piazzale Roma</b>.</p>
+    </div>
+    <div class="rounded-2xl bg-white border-2 border-gray-100 p-3.5">
+      <div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold uppercase tracking-wider text-ink/50">Alternativa · Truco</span><span class="text-sm font-extrabold bg-ink text-white px-2.5 py-0.5 rounded-full">1,50 €</span></div>
+      <p class="text-sm mt-1.5 text-ink/75">Andar 10–15 min (≈ 900 m) por Via Triestina hasta la parada <b>«Triestina Tessera»</b> y coger allí la Línea 5 con tarifa urbana. ${ext(MAP_TRIESTINA, 'Parada')}</p>
+    </div>
+  </div>`;
+const hotelOptions = `
+  <div class="grid sm:grid-cols-2 gap-2.5">
+    <div class="rounded-2xl bg-emerald2-500 text-white p-3.5 shadow-pop">
+      <div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold uppercase tracking-wider text-white/85">🚶 A pie</span><span class="text-sm font-extrabold bg-white text-emerald2-700 px-2.5 py-0.5 rounded-full">Gratis</span></div>
+      <p class="text-sm mt-1.5">Siguiendo las flechas amarillas <b>«Per Rialto»</b>, cruzando el Puente de Rialto hacia la zona de San Marco. Ideal con mochila a la espalda.</p>
+    </div>
+    <div class="rounded-2xl bg-white border-2 border-coral-300 p-3.5">
+      <div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold uppercase tracking-wider text-coral-500">🛥️ Vaporetto suelto</span><span class="text-sm font-extrabold bg-ink text-white px-2.5 py-0.5 rounded-full whitespace-nowrap">9,50 €/pers.</span></div>
+      <p class="text-sm mt-1.5 text-ink/75">Billete sencillo (sin pase) <b>Línea 1 o 2</b> desde Piazzale Roma hasta <b>Rialto</b> y unos minutos a pie. Solo si pesa el equipaje.</p>
+    </div>
+  </div>`;
+const routeLink = ext('https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent('Piazzale Roma, Venezia') + '&destination=' + encodeURIComponent(PLACES.locanda.addr) + '&travelmode=walking', 'Ruta a pie desde Piazzale Roma');
+
+const ALERTS = {
+  arrival: `
+    <div class="mt-3 rounded-2xl border-2 border-emerald2-300 bg-emerald2-50 p-3.5 sm:p-4">
+      <div class="font-extrabold text-sm text-emerald2-700 mb-2.5">🚌 1 · Aeropuerto Marco Polo → Piazzale Roma</div>
+      ${busCompare}
+      <div class="font-extrabold text-sm text-coral-600 mt-4 mb-2.5">🏨 2 · Piazzale Roma → Locanda delle Acque (Calle San Marco 4491)</div>
+      ${hotelOptions}
+      <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2.5 text-sm">${routeLink} ${ext(maps(PLACES.locanda.addr), 'Ver alojamiento')}</div>
+    </div>`,
+  wednesday: `
+    <div class="mt-3 rounded-2xl border-2 border-coral-400 bg-coral-50 p-3.5 sm:p-4">
+      <div class="font-extrabold text-sm text-coral-600 mb-2.5">🧭 Ruta del traslado (billetes ya reservados)</div>
+      <ol class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+        ${['🚶 Santa Lucia (~20 min)', '🚆 Mestre (1,45 €)', '🚌 FlixBus 10:45 · Via Cà Marcello 15', '📍 Villa Costanza ~14:00', '🚋 T1 → Strozzi – Fallaci (1,70 €)', '🏨 PLUS Florence'].map((s, i, a) =>
+          `<li class="px-2.5 py-1 rounded-full ${i === 2 ? 'bg-coral-500 text-white' : 'bg-white border border-coral-100'}">${s}</li>${i < a.length - 1 ? '<li class="text-coral-500">→</li>' : ''}`).join('')}
+      </ol>
+      <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2.5 text-sm">${ext(maps(PLACES.flix.addr), 'Parada FlixBus')} ${ext(maps(PLACES.plus.addr), 'PLUS Florence')}</div>
+    </div>`
+};
+
+/* ================= ITINERARIO ================= */
+// tag: tour (free tour) · res (reservado) · move (traslado) · food (comida/cena) · night
+const days = [
+  { short: 'Dom 6', city: 'Venecia', title: 'Llegada · eje Rialto – San Marco', items: [
+    { t: '09:40', title: 'Vuelo Ryanair Madrid → Venecia Marco Polo', desc: 'Salida con equipaje de cabina.', tip: 'Check-in online hecho y tarjetas de embarque en el móvil.', tag: 'move', key: true },
+    { t: '12:10–14:00', title: 'Traslado al centro + check-in en Locanda delle Acque', desc: 'Bus Marco Polo → Piazzale Roma (10 €) y después a pie o en vaporetto suelto (9,50 €) hasta el alojamiento.', tip: 'El vaporetto, solo si pesa mucho el equipaje.', tag: 'move', key: true, alert: 'arrival' },
+    { t: '14:00–14:30', title: 'Comida en Rosticceria Gislon', desc: 'A pocos minutos del alojamiento, junto a Campo San Bartolomeo: mozzarella in carrozza, arancini y platos de barra.', tip: 'Es de barra rápida: no depende del cierre de cocina de mediodía.', tag: 'food' },
+    { t: '16:30–18:30', title: 'Teatro La Fenice y Campo Santo Stefano', desc: 'Paseo por la zona de San Marco: el teatro por fuera y uno de los campi más amplios de la ciudad.', tip: 'En diciembre anochece hacia las 16:30: el paseo será ya con luces de Navidad.', tag: '' },
+    { t: '20:00', title: 'Tapeo y cena en Cantina Do Mori (Rialto)', desc: 'Cicchetti, francobolli y ombre de vino junto al mercado de Rialto, a unos 12 min a pie de Santo Stefano.', tip: '⚠️ Verificad que abre el domingo por la noche. Plan B en la misma calle: Antico Forno (pizza al taglio, Ruga Rialto).', tag: 'food', warn: 'Verificar apertura' }
+  ]},
+  { short: 'Lun 7', city: 'Venecia', title: 'Castello, Rialto, Ghetto y Mirador', items: [
+    { t: '09:30–11:30', title: 'Castello: Arsenale y Via Garibaldi', desc: 'La Venecia de barrio: astilleros históricos, ropa tendida y bares locales.', tip: 'Zona tranquila por la mañana; ideal para fotos sin gente.', tag: '' },
+    { t: '11:45–13:15', title: 'Libreria Acqua Alta', desc: 'La librería de las góndolas y bañeras llenas de libros. Entrada gratuita.', tip: 'Después, paseo hacia el Puente de Rialto (~15 min).', tag: '' },
+    { t: '14:00', title: 'Comida en Rialto: Antico Forno o L’ Bacaro de’ Bischeri', desc: 'Pizza al taglio o cicchetti de pie, al otro lado del Puente de Rialto, a dos pasos del traghetto.', tip: 'A las 14:00, mejor sitios de barra o porciones que de mesa.', tag: 'food' },
+    { t: '14:45', title: 'Traghetto de Santa Sofia (2 € efectivo)', desc: 'Desde el mercado de Rialto hasta Ca’ d’Oro, cruzando el Gran Canal de pie, como los venecianos.', tip: 'Llevad monedas: solo efectivo.', tag: '' },
+    { t: '15:00–15:40', title: 'Barrio Judío (Ghetto Ebraico)', desc: 'Por la Strada Nova hasta el gueto histórico de Cannaregio, con los edificios más altos de Venecia.', tip: '⏱️ Salid como tarde a las 15:40: hay unos 20 min a pie hasta el Fondaco y hay que llegar 10–15 min antes.', tag: '' },
+    { t: '16:15', title: 'Mirador T Fondaco dei Tedeschi · RESERVADO', desc: 'Visita gratuita de 15 min a la terraza sobre el Rialto y el Gran Canal.', tip: `Llegad a las 16:00 con la reserva en el móvil. ${ext(maps(PLACES.fondaco.addr), 'Calle del Fontego dei Tedeschi')}`, tag: 'res', key: true },
+    { t: '16:45–19:30', title: 'Descanso en Locanda delle Acque', desc: 'El alojamiento queda a pocos minutos del Fondaco.', tip: 'Buen momento para recargar antes de la cena.', tag: '' },
+    { t: '20:00', title: 'Cena: Antico Gatoleto o Cà D’oro alla Vedova', desc: 'Antico Gatoleto (Campo Santa Marina, a ~5 min) o las polpette de la Vedova (Strada Nova, a ~12 min).', tip: 'Sin reserva: llegad sobre las 19:45–20:00.', tag: 'food' }
+  ]},
+  { short: 'Mar 8', city: 'Venecia', title: 'Festivo · Free Tour y Dorsoduro', note: '8 de diciembre: festivo en Italia (Inmaculada). Algunos comercios y locales cierran o cambian el horario.', items: [
+    { t: '10:00–11:45', title: 'Free Tour: Maravillas de Venecia (San Marco panorámico)', desc: 'Recorrido guiado por San Marco y su entorno panorámico.', tip: `Propina en efectivo y en billetes pequeños al final. ${ext(TOURS.ven.url, 'Reserva GuruWalk')}`, tag: 'tour', key: true },
+    { t: '12:15–13:30', title: 'Picoteo y comida en Osteria Al Squero', desc: 'Cruzando el Puente de la Academia: cicchetti y spritz frente al Squero di San Trovaso.', tip: 'Elegid cicchetti de embutido, verduras o polpette.', tag: 'food' },
+    { t: '13:45', title: 'Café y dulce en Pasticceria Tonolo', desc: 'A unos 10 min por Dorsoduro, en Calle San Pantalon.', tip: 'Es festivo: confirmad que abre.', tag: 'food' },
+    { t: '14:30–16:45', title: 'Santa Maria della Salute y Punta della Dogana', desc: 'Basílica de la Salute (gratis) y la punta de Dorsoduro frente a San Marco.', tip: 'El atardecer (~16:30) desde la Punta della Dogana es uno de los mejores de Venecia.', tag: '' },
+    { t: '17:00–17:30', title: 'Regreso a pie por el Puente de la Academia', desc: 'Vuelta hacia Campo Santo Stefano y la Locanda delle Acque.', tip: 'Desde la Punta no hay puente directo a San Marco: el camino a pie pasa por la Academia.', tag: '' },
+    { t: '19:30–19:45', title: 'Pasta para llevar en Dal Moro’s Fresh Pasta', desc: 'A unos 5 min a pie del alojamiento: cena tranquila en Locanda delle Acque.', tip: 'Es el día más duro: cena en casa para descansar antes del traslado.', tag: 'food' }
+  ]},
+  { short: 'Mié 9', city: 'Venecia → Florencia', title: 'Traslado a Florencia y Oltrarno', items: [
+    { t: '09:15', title: 'Salida a pie hacia la estación', desc: 'Camino de Venezia Santa Lucia por Rialto y San Polo.', tip: 'Con equipaje calculad margen: el tren a Mestre tiene que dejaros en la parada antes de las 10:30.', tag: 'move', key: true },
+    { t: '09:35', title: 'Panino para el camino en Bacareto da Lele', desc: 'En Campo dei Tolentini, a 5 min de Santa Lucia: panini mini (≈ 1,50 €) para el viaje.', tip: 'Abre temprano entre semana: parada rápida de 10 min, sin desvío.', tag: 'food' },
+    { t: '~10:00', title: 'Tren regional Santa Lucia → Venezia Mestre (1,45 €)', desc: 'Trayecto corto de unos 10 min.', tip: 'La parada del FlixBus está a pocos minutos a pie de la estación de Mestre.', tag: 'move' },
+    { t: '10:45', title: 'FlixBus Mestre → Firenze Villa Costanza (~14:00 h)', desc: 'Salida desde <b>Via Cà Marcello 15</b>, Venezia Mestre (no desde Tronchetto).', tip: 'Llegad 15 min antes con el billete en el móvil.', tag: 'move', key: true, warn: 'Parada cambiada', alert: 'wednesday' },
+    { t: '14:00–15:00', title: 'Tranvía T1 → Strozzi – Fallaci (1,70 €) y check-in en PLUS Florence', desc: 'Desde Villa Costanza, tranvía directo hacia el centro y a pie al alojamiento (Via Santa Caterina d’Alessandria 15).', tip: 'Validad el billete del tranvía al subir.', tag: 'move' },
+    { t: '15:00', title: 'Comida rápida en el Mercato Centrale', desc: 'Planta alta, abierta todo el día, a pocos minutos de PLUS Florence.', tip: 'Después de las 15:00 muchas trattorias ya han cerrado la cocina de mediodía.', tag: 'food' },
+    { t: '15:45–16:45', title: 'Piazzale Michelangelo al atardecer', desc: 'Cruzando el Arno y subiendo por San Niccolò hasta la panorámica de Florencia.', tip: '🌅 El sol se pone hacia las 16:40: salid del mercado no más tarde de las 15:50.', tag: '' },
+    { t: '17:00–19:45', title: 'Oltrarno: Palazzo Pitti y Piazza Santo Spirito', desc: 'Bajando del mirador hacia el entorno del Palazzo Pitti y la plaza de Santo Spirito, ya con ambiente de tarde.', tip: 'Os quedáis en la misma zona para cenar: sin volver al centro.', tag: '' },
+    { t: '20:00', title: 'Cena: Osteria Santo Spirito o Trattoria La Casalinga', desc: 'Las dos en el corazón del Oltrarno, a pocos metros de la plaza.', tip: 'Sin reserva: llegad sobre las 19:45–20:00.', tag: 'food' }
+  ]},
+  { short: 'Jue 10', city: 'Florencia', title: 'San Lorenzo, centro y 2 Free Tours', items: [
+    { t: '09:30', title: 'Desayuno en Ala Grande Caffè (Via San Gallo 29R)', desc: 'Cappuccino y bollería a pocos minutos de PLUS Florence.', tip: 'De camino al Mercato Centrale.', tag: 'food' },
+    { t: '10:15–11:15', title: 'Mercato Centrale (planta baja)', desc: 'Puestos de comida y producto local.', tip: 'Si apetece algo salado, el panino de lampredotto de Da Nerbone está en esta misma planta.', tag: 'food' },
+    { t: '11:30–13:45', title: 'Free Tour: Cuentos del Renacimiento y los Médici', desc: 'Centro monumental: Duomo (exterior), Repubblica, Signoria, Uffizi (exterior) y Ponte Vecchio.', tip: `Propina en efectivo y en billetes pequeños al final. ${ext(TOURS.flo1.url, 'Reserva GuruWalk')}`, tag: 'tour', key: true },
+    { t: '14:00', title: 'All’Antico Vinaio (Via dei Neri)', desc: 'Las schiacciate más famosas de Florencia, a pocos minutos de donde acaba el tour.', tip: 'Id directos al acabar el tour: la cola avanza rápido.', tag: 'food' },
+    { t: '16:00–18:30', title: 'I’ Ritrovino De’ Servi y centro', desc: 'Copa de vino con tabla en Via dei Servi, entre el Duomo y la Santissima Annunziata.', tip: 'Recargad pilas: queda el tour nocturno por el centro.', tag: 'food' },
+    { t: '19:15–~21:00', title: 'Free Tour: El Lado Oscuro de Florencia', desc: 'Misterios, leyendas y callejones del centro de noche.', tip: `Propina en efectivo y en billetes pequeños al final. ${ext(TOURS.flo2.url, 'Reserva GuruWalk')}`, tag: 'tour', key: true },
+    { t: '~21:15', title: 'Cena: Trattoria ZàZà o planta alta del Mercato Centrale', desc: 'Ambos en la plaza del Mercato Centrale, a 10–15 min del centro y de camino al alojamiento.', tip: 'Las 21:15 es tarde para Italia: confirmad la hora de cierre de cocina (suele ser 22:00–22:30).', tag: 'food' }
+  ]},
+  { short: 'Vie 11', city: 'Florencia', title: 'Santa Croce, Trattoria Mario y Oltrarno', items: [
+    { t: '10:30–13:30', title: 'Santa Croce y talleres artesanos hacia San Lorenzo', desc: 'Basílica de Santa Croce y paseo hacia el norte por talleres de piel, papel y encuadernación.', tip: 'Terminad cerca de San Lorenzo para llegar a Mario a tiempo.', tag: '' },
+    { t: '13:45–14:00', title: 'Comida en Trattoria Mario (Via Rosina 2r)', desc: 'Trattoria familiar desde 1953, con mesas compartidas y solo servicio de mediodía.', tip: '⚠️ Llegad sobre las 13:45: no hay reserva, está muy solicitada y cierra el turno sobre las 15:00–15:30. Llevad efectivo por si acaso.', tag: 'food', key: true },
+    { t: '16:00–17:30', title: 'Ponte Santa Trinita', desc: 'Por Via Tornabuoni hasta el puente: la mejor vista del Ponte Vecchio.', tip: 'Desde aquí, el Oltrarno está al otro lado del puente.', tag: '' },
+    { t: '17:30–19:45', title: 'Oltrarno y Piazza Santo Spirito', desc: 'Último paseo por el barrio y aperitivo en la plaza.', tip: 'Os quedáis en la zona para cenar y salir.', tag: '' },
+    { t: '20:00', title: 'Cena ligera en Santo Spirito', desc: 'Osteria Santo Spirito o Trattoria La Casalinga: la que no probasteis el miércoles.', tip: 'Tras la comida en Mario, mejor algo ligero.', tag: 'food' },
+    { t: '22:00', title: 'Noche para treintañeros en Piazza Santo Spirito', desc: 'Volume y Cabiria, en la misma plaza. Alternativa: Sant’Ambrogio / San Lorenzo (La Ménagère, Rex Café).', tip: 'Santo Spirito es la opción más animada y no obliga a cruzar la ciudad.', tag: 'night' }
+  ]},
+  { short: 'Sáb 12', city: 'Pisa', title: 'Pisa y vuelta a Madrid', items: [
+    { t: '10:00–10:45', title: 'Check-out en PLUS Florence y a pie a Firenze SMN', desc: 'Paseo hasta la estación de Santa Maria Novella.', tip: 'Dejad margen para comprar agua o algo de desayuno en la estación.', tag: 'move' },
+    { t: '11:00–11:51', title: 'Tren regional Firenze SMN → Pisa Centrale (~9,80 €)', desc: 'Trayecto de unos 50 min.', tip: 'Billete ya reservado: tenedlo en el móvil.', tag: 'move', key: true },
+    { t: '12:00', title: 'Consigna en Pisa Centrale (~6 €/maleta) y a pie a la Torre', desc: 'Dejar el equipaje y caminar por Corso Italia y Ponte di Mezzo hacia Piazza dei Miracoli (~20–25 min).', tip: 'Confirmad el horario de cierre de la consigna: hay que recoger las maletas sobre las 18:30.', tag: 'move' },
+    { t: '12:30–14:00', title: 'Piazza dei Miracoli: Torre Inclinada, Baptisterio y Duomo', desc: 'Fotos con la Torre y visitas sobre la marcha, según cola y ganas.', tip: 'Entrada al Duomo sin reserva: decidid allí según la cola.', tag: '' },
+    { t: '~14:00', title: 'Comida en I Porci Comodi', desc: 'Panini y schiacciate con embutido toscano, ya de vuelta hacia el centro.', tip: 'Comida rápida y barata: no depende del cierre de cocina.', tag: 'food' },
+    { t: '15:30–18:00', title: 'Borgo Stretto y Piazza Chiara Gambacorti', desc: 'La calle porticada más bonita de Pisa y la zona del Arno, de camino a la estación.', tip: 'Buen momento para un café o un dulce antes de volver.', tag: '' },
+    { t: '~18:30', title: 'Recoger maletas en Pisa Centrale + PisaMover (~6,50 €)', desc: 'Lanzadera automática desde la estación al aeropuerto: unos 5 min de trayecto.', tip: 'Con vuelo a las 22:35 hay margen de sobra: cenad algo en el aeropuerto o antes de salir.', tag: 'move' },
+    { t: '22:35', title: 'Vuelo Pisa → Madrid', desc: '¡Fin de la aventura italiana!', tip: 'Estad en la puerta de embarque al menos 30 min antes.', tag: 'move', key: true }
+  ]}
+];
+
+/* ================= MAPAS Y RUTAS DEL DÍA (Leaflet + OSRM) ================= */
+// m = cómo se llega a esa parada desde la anterior: walk (ruta OSRM a pie) · train · bus · tram · boat · mover (siempre línea discontinua)
+const DAY_DATES = [6, 7, 8, 9, 10, 11, 12];
+const DAY_STOPS = [
+  [ // Domingo 6 · Venecia
+    { n: 'Piazzale Roma', ll: [45.4383, 12.3182], t: '12:10–14:00', note: 'Llegada en bus desde Marco Polo (10 €).' },
+    { n: 'Locanda delle Acque · Calle San Marco 4491', ll: [45.4357, 12.3372], t: '≈ 13:30', note: 'Check-in. A pie o en vaporetto suelto (9,50 €).', m: 'walk' },
+    { n: 'Rosticceria Gislon', ll: [45.4375, 12.3346], t: '14:00–14:30', note: 'Comida rápida de barra, junto al alojamiento.', m: 'walk' },
+    { n: 'Teatro La Fenice', ll: [45.4337, 12.3335], t: '16:30', note: 'Paseo por la zona del teatro.', m: 'walk' },
+    { n: 'Campo Santo Stefano', ll: [45.4326, 12.3304], t: '≈ 17:30', note: 'Uno de los campi más amplios de Venecia.', m: 'walk' },
+    { n: 'Cantina Do Mori', ll: [45.4377, 12.3324], t: '20:00', note: 'Tapeo y cena. Verificad apertura en domingo; plan B: Antico Forno (Ruga Rialto).', m: 'walk' }
+  ],
+  [ // Lunes 7 · Venecia
+    { n: 'Arsenale / Castello', ll: [45.4339, 12.3536], t: '09:30–11:30', note: 'Arsenale y Via Garibaldi.' },
+    { n: 'Libreria Acqua Alta', ll: [45.4357, 12.3396], t: '11:45–13:15', note: 'Entrada gratuita.', m: 'walk' },
+    { n: 'Antico Forno (Rialto)', ll: [45.4386, 12.3353], t: '14:00', note: 'Pizza al taglio (o L’ Bacaro de’ Bischeri).', m: 'walk' },
+    { n: 'Traghetto Santa Sofia', ll: [45.4408, 12.3338], t: '14:45', note: 'Cruce del Gran Canal: 2 € en efectivo.', m: 'walk' },
+    { n: 'Barrio Judío · Ghetto Ebraico', ll: [45.4446, 12.3267], t: '15:00–15:40', note: 'Salid como tarde a las 15:40 hacia el Fondaco.', m: 'boat' },
+    { n: 'Mirador T Fondaco dei Tedeschi', ll: [45.4386, 12.3363], t: '16:15 · RESERVADO', note: 'Llegad a las 16:00 con la reserva en el móvil.', m: 'walk' },
+    { n: 'Locanda delle Acque', ll: [45.4357, 12.3372], t: '16:45–19:30', note: 'Descanso antes de la cena.', m: 'walk' },
+    { n: 'Antico Gatoleto', ll: [45.4404, 12.3358], t: '20:00', note: 'Cena (o Cà D’oro alla Vedova, en la Strada Nova). Llegad 19:45–20:00.', m: 'walk' }
+  ],
+  [ // Martes 8 · Venecia (festivo)
+    { n: 'Piazza San Marco', ll: [45.4342, 12.3388], t: '10:00–11:45', note: 'Free Tour: Maravillas de Venecia.' },
+    { n: 'Osteria Al Squero', ll: [45.4316, 12.3282], t: '12:15–13:30', note: 'Picoteo y comida frente al squero.', m: 'walk' },
+    { n: 'Pasticceria Tonolo', ll: [45.4345, 12.3237], t: '13:45', note: 'Café y dulce. Festivo: confirmad apertura.', m: 'walk' },
+    { n: 'Basílica Santa Maria della Salute', ll: [45.4309, 12.3345], t: '14:30', note: 'Entrada gratuita.', m: 'walk' },
+    { n: 'Punta della Dogana', ll: [45.4313, 12.3367], t: '≈ 16:30', note: 'Atardecer frente a San Marco.', m: 'walk' },
+    { n: 'Dal Moro’s Fresh Pasta', ll: [45.4354, 12.3408], t: '19:30–19:45', note: 'Pasta para llevar, a ~5 min del alojamiento.', m: 'walk' },
+    { n: 'Locanda delle Acque', ll: [45.4357, 12.3372], t: '≈ 20:00', note: 'Cena tranquila en casa.', m: 'walk' }
+  ],
+  [ // Miércoles 9 · Venecia → Florencia
+    { n: 'Locanda delle Acque', ll: [45.4357, 12.3372], t: '09:15', note: 'Salida a pie con el equipaje.' },
+    { n: 'Bacareto da Lele', ll: [45.4366, 12.3228], t: '09:35', note: 'Panino para el camino, a 5 min de la estación.', m: 'walk' },
+    { n: 'Venezia Santa Lucia', ll: [45.4411, 12.3208], t: '≈ 10:00', note: 'Tren regional a Mestre (1,45 €).', m: 'walk' },
+    { n: 'Venezia Mestre', ll: [45.4819, 12.2314], t: '≈ 10:15', note: 'FlixBus 10:45 en Via Cà Marcello 15.', m: 'train' },
+    { n: 'Firenze Villa Costanza', ll: [43.7817, 11.1743], t: '≈ 14:00', note: 'Llegada del FlixBus.', m: 'bus' },
+    { n: 'PLUS Florence', ll: [43.7798, 11.2498], t: '14:00–15:00', note: 'Tranvía T1 → Strozzi – Fallaci (1,70 €) y check-in.', m: 'tram' },
+    { n: 'Mercato Centrale', ll: [43.7760, 11.2535], t: '15:00', note: 'Comida rápida en la planta alta.', m: 'walk' },
+    { n: 'Piazzale Michelangelo', ll: [43.7629, 11.2650], t: '≈ 16:30', note: 'Atardecer hacia las 16:40.', m: 'walk' },
+    { n: 'Palazzo Pitti', ll: [43.7651, 11.2500], t: '≈ 17:15', note: 'Exterior y entorno.', m: 'walk' },
+    { n: 'Piazza Santo Spirito', ll: [43.7676, 11.2483], t: '20:00', note: 'Cena en Osteria Santo Spirito o Trattoria La Casalinga.', m: 'walk' }
+  ],
+  [ // Jueves 10 · Florencia
+    { n: 'Ala Grande Caffè · Via San Gallo 29R', ll: [43.7797, 11.2572], t: '09:30', note: 'Desayuno.' },
+    { n: 'Mercato Centrale', ll: [43.7760, 11.2535], t: '10:15–11:15', note: 'Planta baja del mercado.', m: 'walk' },
+    { n: 'Piazza del Duomo / Centro', ll: [43.7731, 11.2560], t: '11:30–13:45', note: 'Free Tour: Cuentos del Renacimiento y los Médici.', m: 'walk' },
+    { n: 'All’Antico Vinaio', ll: [43.7699, 11.2575], t: '14:00', note: 'Directos al acabar el tour.', m: 'walk' },
+    { n: 'I’ Ritrovino De’ Servi · Via dei Servi', ll: [43.7753, 11.2596], t: '16:00–18:30', note: 'Copa con tabla. 19:15 Free Tour nocturno por el centro.', m: 'walk' },
+    { n: 'Trattoria ZàZà', ll: [43.7764, 11.2536], t: '~21:15', note: 'Cena tras el tour nocturno (o planta alta del Mercato Centrale).', m: 'walk' }
+  ],
+  [ // Viernes 11 · Florencia
+    { n: 'Piazza Santa Croce', ll: [43.7686, 11.2623], t: '10:30', note: 'Basílica y talleres artesanos hacia San Lorenzo.' },
+    { n: 'Trattoria Mario · Via Rosina 2r', ll: [43.7766, 11.2528], t: '13:45–14:00', note: 'Llegad sobre las 13:45: sin reserva.', m: 'walk' },
+    { n: 'Ponte Santa Trinita', ll: [43.7695, 11.2505], t: '16:00', note: 'La mejor vista del Ponte Vecchio.', m: 'walk' },
+    { n: 'Piazza Santo Spirito', ll: [43.7676, 11.2483], t: '17:30 → noche', note: 'Paseo, cena ligera y noche en Volume o Cabiria.', m: 'walk' }
+  ],
+  [ // Sábado 12 · Florencia → Pisa
+    { n: 'Firenze Santa Maria Novella', ll: [43.7764, 11.2478], t: '11:00', note: 'Tren regional a Pisa (~9,80 €).' },
+    { n: 'Pisa Centrale', ll: [43.7085, 10.3984], t: '11:51', note: 'Consigna de equipaje (~6 €/maleta).', m: 'train' },
+    { n: 'Piazza dei Miracoli / Torre', ll: [43.7230, 10.3966], t: '12:30–14:00', note: 'Torre, Baptisterio y Duomo sobre la marcha.', m: 'walk' },
+    { n: 'I Porci Comodi', ll: [43.7208, 10.3989], t: '~14:00', note: 'Panini con embutido toscano.', m: 'walk' },
+    { n: 'Borgo Stretto', ll: [43.7176, 10.4017], t: '15:30–18:00', note: 'Calle porticada y zona del Arno.', m: 'walk' },
+    { n: 'Pisa Centrale', ll: [43.7085, 10.3984], t: '~18:30', note: 'Recoger las maletas de la consigna.', m: 'walk' },
+    { n: 'Aeropuerto de Pisa', ll: [43.6839, 10.3927], t: 'Vuelo 22:35', note: 'PisaMover (~6,50 €), unos 5 min.', m: 'mover' }
+  ]
+];
+const MODE_LABEL = { walk: 'A pie', train: 'Tren', bus: 'FlixBus', tram: 'Tranvía T1', boat: 'Traghetto + a pie', mover: 'PisaMover' };
+// OSRM con perfil peatonal (FOSSGIS, gratuito) y servidor demo oficial de OSRM como segundo intento.
+const OSRM_ENDPOINTS = [
+  'https://routing.openstreetmap.de/routed-foot/route/v1/foot/',
+  'https://router.project-osrm.org/route/v1/foot/'
+];
+const routeCache = {};   // clave "lat,lng;lat,lng" → array de [lat,lng] o null (sin ruta válida)
+let dayMap = null;
+
+function metersBetween(a, b) {
+  const R = 6371000, toR = x => x * Math.PI / 180;
+  const dLat = toR(b[0] - a[0]), dLng = toR(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toR(a[0])) * Math.cos(toR(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+async function fetchWalkRoute(a, b) {
+  const key = a.join(',') + ';' + b.join(',');
+  if (key in routeCache) return routeCache[key];
+  const straight = metersBetween(a, b);
+  for (const base of OSRM_ENDPOINTS) {
+    try {
+      const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(`${base}${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const route = data.routes && data.routes[0];
+      if (data.code !== 'Ok' || !route) continue;
+      // Validación: los puntos deben "engancharse" cerca de la red peatonal y la ruta no puede dar un rodeo absurdo
+      // (p. ej. cruzar un canal o la laguna obligando a ir por carretera).
+      const snapOk = (data.waypoints || []).every(w => (w.distance ?? 0) < 150);
+      const detourOk = route.distance <= Math.max(straight * 3, straight + 900);
+      if (!snapOk || !detourOk) continue;
+      return (routeCache[key] = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]));
+    } catch (e) { /* timeout o red: probar el siguiente servidor o usar línea discontinua */ }
+  }
+  return (routeCache[key] = null);
+}
+
+function stopIcon(n, color) {
+  return L.divIcon({ className: 'stop-icon', iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -14],
+    html: `<div class="stop-pin" style="background:${color}">${n}</div>` });
+}
+
+function renderDayMap() {
+  const slot = document.getElementById('day-map-slot');
+  const di = state.day, date = DAY_DATES[di], stops = DAY_STOPS[di], d = days[di];
+  const color = d.city === 'Pisa' ? '#E8432D' : d.city.startsWith('Florencia') ? '#FF5A43' : '#059669';
+  if (dayMap) { dayMap.remove(); dayMap = null; }
+
+  const gmaps = 'https://www.google.com/maps/dir/' + stops.slice(0, 10).map(s => s.ll.join(',')).join('/');
+  slot.innerHTML = `
+    <div class="fade-in bg-white rounded-[32px] shadow-card p-5 sm:p-8">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-coral-500 text-xs uppercase tracking-widest font-extrabold">${d.short} · ${d.city}</p>
+          <h3 class="font-display text-2xl sm:text-3xl font-extrabold mt-1">🗺️ Mapa y ruta del día</h3>
+        </div>
+        ${ext(gmaps, 'Abrir ruta en Google Maps')}
+      </div>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 text-xs font-semibold text-ink/70">
+        <span class="flex items-center gap-2"><span class="inline-block w-8 h-1.5 rounded-full" style="background:${color}"></span>Ruta a pie (OSRM)</span>
+        <span class="flex items-center gap-2"><span class="inline-block w-8 border-t-[3px] border-dashed" style="border-color:${color}"></span>Tren, bus, tranvía, barco o tramo sin ruta a pie</span>
+        <span id="route-status" class="text-ink/50">Calculando rutas…</span>
+      </div>
+      <div id="map-dia-${date}" class="day-map mt-4"></div>
+      <ol class="mt-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        ${stops.map((s, i) => `
+          <li><button type="button" data-stop="${i}" class="stop-btn w-full text-left flex items-start gap-3 rounded-2xl border-2 border-gray-100 hover:border-emerald2-300 transition p-3">
+            <span class="stop-pin shrink-0" style="background:${color};width:28px;height:28px;font-size:12px;border-width:2px">${i + 1}</span>
+            <span class="min-w-0"><span class="block text-sm font-bold leading-tight">${s.n}</span><span class="block text-xs text-ink/55 mt-0.5">${s.t}${s.m && s.m !== 'walk' ? ' · ' + MODE_LABEL[s.m] : ''}</span></span>
+          </button></li>`).join('')}
+      </ol>
+    </div>`;
+
+  const el = document.getElementById(`map-dia-${date}`);
+  if (typeof L === 'undefined') {
+    el.innerHTML = '<div class="h-full grid place-content-center text-center p-6 text-sm text-ink/60">El mapa necesita conexión a Internet.<br>La lista de paradas sigue disponible debajo.</div>';
+    document.getElementById('route-status').textContent = '';
+    return;
+  }
+
+  const map = L.map(el, { scrollWheelZoom: false, tap: true });
+  dayMap = map;
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Rutas: OSRM'
+  }).addTo(map);
+
+  const bounds = L.latLngBounds(stops.map(s => s.ll));
+  const fit = () => map.fitBounds(bounds, { padding: [40, 40], maxZoom: 17 });
+  fit();
+
+  const markers = stops.map((s, i) => L.marker(s.ll, { icon: stopIcon(i + 1, color), zIndexOffset: 1000 })
+    .bindPopup(`<div style="min-width:180px">
+        <div style="font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#FF5A43">Parada ${i + 1} · ${s.t}</div>
+        <div style="font-weight:800;font-size:15px;margin-top:2px;color:#0F1F1A">${s.n}</div>
+        <div style="font-size:13px;color:#0F1F1Aaa;margin-top:4px">${s.note}</div>
+        ${s.m && s.m !== 'walk' ? `<div style="font-size:12px;margin-top:6px;font-weight:700;color:#059669">Llegada: ${MODE_LABEL[s.m]}</div>` : ''}
+      </div>`).addTo(map));
+
+  slot.querySelectorAll('.stop-btn').forEach(b => b.addEventListener('click', () => {
+    const i = +b.dataset.stop;
+    map.flyTo(stops[i].ll, Math.max(map.getZoom(), 16), { duration: .8 });
+    setTimeout(() => markers[i].openPopup(), 850);
+  }));
+
+  // El contenedor acaba de insertarse: recalcular tamaño para que no quede cortado ni gris.
+  requestAnimationFrame(() => { map.invalidateSize(); fit(); });
+  setTimeout(() => { if (dayMap === map) { map.invalidateSize(); fit(); } }, 250);
+
+  // Tramos: a pie → OSRM; transporte o fallo → línea discontinua.
+  (async () => {
+    let walkOk = 0, walkTotal = 0;
+    const segs = stops.slice(1).map((s, i) => ({ from: stops[i].ll, to: s.ll, mode: s.m || 'walk' }));
+    const results = await Promise.all(segs.map(sg => sg.mode === 'walk' ? fetchWalkRoute(sg.from, sg.to) : Promise.resolve(null)));
+    if (dayMap !== map) return; // el usuario cambió de día mientras se calculaban las rutas
+    segs.forEach((sg, i) => {
+      const path = results[i];
+      if (sg.mode === 'walk') walkTotal++;
+      if (path) {
+        walkOk++;
+        L.polyline(path, { color, weight: 5, opacity: .85, lineCap: 'round' }).bindTooltip(`${i + 1} → ${i + 2} · A pie`, { sticky: true }).addTo(map);
+      } else {
+        const label = sg.mode === 'walk' ? 'A pie (trazado aproximado)' : MODE_LABEL[sg.mode];
+        L.polyline([sg.from, sg.to], { color, weight: 4, opacity: .75, dashArray: '8 10' }).bindTooltip(`${i + 1} → ${i + 2} · ${label}`, { sticky: true }).addTo(map);
+      }
+    });
+    markers.forEach(m => m.bringToFront && m.bringToFront());
+    const st = document.getElementById('route-status');
+    if (st) st.textContent = !walkTotal ? 'Día de traslados: tramos en línea discontinua'
+      : walkOk ? `Rutas a pie calculadas: ${walkOk} de ${walkTotal} tramos`
+      : 'Servicio de rutas no disponible ahora: trazado aproximado en discontinua';
+  })();
+}
+
+const TAGS = {
+  tour:  { label: 'Free tour', cls: 'bg-emerald2-100 text-emerald2-700' },
+  res:   { label: 'Reservado', cls: 'bg-emerald2-500 text-white' },
+  move:  { label: 'Traslado', cls: 'bg-sky-100 text-sky-700' },
+  food:  { label: 'Comer', cls: 'bg-coral-100 text-coral-600' },
+  night: { label: 'Noche', cls: 'bg-ink text-white' }
+};
+const itemKey = (di, i) => `${di}-${i}`;
+const cityBadge = c => c === 'Pisa' ? 'bg-sun-300 text-ink' : c.startsWith('Florencia') ? 'bg-coral-100 text-coral-600' : 'bg-emerald2-100 text-emerald2-700';
+
+function renderTabs() {
+  document.getElementById('day-tabs').innerHTML = days.map((d, i) => `
+    <button data-day="${i}" class="day-tab shrink-0 px-5 py-3 rounded-2xl text-sm font-bold transition border-2 ${i === state.day ? 'bg-emerald2-500 border-emerald2-500 text-white shadow-pop' : 'bg-white border-emerald2-100 text-ink hover:border-emerald2-400'}">
+      <div>${d.short}${d.items.some(x => x.tag === 'tour') ? ` <span class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full ${i === state.day ? 'bg-white/25' : 'bg-emerald2-100 text-emerald2-700'}">Tour</span>` : ''}</div>
+      <div class="text-[11px] font-medium opacity-75">${d.city}</div>
+    </button>`).join('');
+  document.querySelectorAll('.day-tab').forEach(b => b.addEventListener('click', () => { state.day = +b.dataset.day; save(); renderTabs(); renderDay(); renderDayMap(); }));
+}
+
+function renderDay() {
+  const d = days[state.day];
+  const doneCount = d.items.filter((_, i) => state.done[itemKey(state.day, i)]).length;
+  document.getElementById('day-panel').innerHTML = `
+    <div class="fade-in bg-white rounded-[32px] shadow-card p-5 sm:p-8">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <span class="inline-block text-xs font-extrabold px-3 py-1 rounded-full ${cityBadge(d.city)}">${d.city}</span>
+          <h3 class="font-display text-2xl sm:text-3xl font-extrabold mt-2">${d.title}</h3>
+        </div>
+        <div class="text-sm font-bold text-emerald2-700 bg-emerald2-50 rounded-full px-4 py-2">${doneCount}/${d.items.length} hecho</div>
+      </div>
+      ${d.note ? `<p class="mt-4 text-sm bg-sun-300/30 rounded-2xl px-4 py-3 font-semibold">📅 ${d.note}</p>` : ''}
+      <ol class="mt-6 space-y-3">
+        ${d.items.map((it, i) => {
+          const k = itemKey(state.day, i), done = !!state.done[k];
+          const border = it.warn ? 'border-coral-400 bg-coral-50/60' : done ? 'border-emerald2-100 bg-emerald2-50/50' : 'border-gray-100 hover:border-emerald2-300';
+          const tg = TAGS[it.tag];
+          return `
+          <li class="${done ? 'done' : ''}">
+            <div class="rounded-2xl border-2 ${border} transition p-4 sm:p-5 flex gap-4 items-start">
+              <input type="checkbox" class="check mt-0.5" data-k="${k}" ${done ? 'checked' : ''} aria-label="Marcar como completada">
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-extrabold text-white ${it.key ? 'bg-coral-500' : 'bg-emerald2-500'} px-2.5 py-1 rounded-lg whitespace-nowrap">${it.t}</span>
+                  <span class="act-title font-bold text-ink">${it.title}</span>
+                  ${tg ? badge(tg.label, tg.cls) : ''}
+                  ${it.warn ? badge(it.warn, 'bg-coral-500 text-white animate-pulse') : ''}
+                </div>
+                <p class="text-sm text-ink/65 mt-1.5">${it.desc}</p>
+                ${it.alert ? ALERTS[it.alert] : ''}
+                <p class="text-sm mt-2 bg-sun-300/25 rounded-xl px-3 py-2 text-ink/80">💡 ${it.tip}</p>
+              </div>
+            </div>
+          </li>`;
+        }).join('')}
+      </ol>
+    </div>`;
+  document.querySelectorAll('#day-panel .check').forEach(c => c.addEventListener('change', () => {
+    c.checked ? state.done[c.dataset.k] = true : delete state.done[c.dataset.k]; save(); renderDay(); updateProgress();
+  }));
+}
+
+function updateProgress() {
+  let total = 0, done = 0;
+  days.forEach((d, di) => d.items.forEach((_, i) => { total++; if (state.done[itemKey(di, i)]) done++; }));
+  document.getElementById('progress-label').textContent = `${done} / ${total}`;
+  document.getElementById('progress-bar').style.width = (total ? done / total * 100 : 0) + '%';
+}
+
+/* ================= DIRECTORIO DE RESTAURANTES ================= */
+// hours = horario orientativo · when = cuándo ir / hora de llegada · plan = en qué momento del itinerario aparece
+const food = [
+  { city: 'Venecia', name: 'Rosticceria Gislon', zone: 'San Marco · junto a Campo San Bartolomeo (Rialto)', type: 'Rosticceria de barra', hours: 'Todo el día, aprox. 9:00–21:30', order: 'Mozzarella in carrozza, arancini, pasta del día', price: '8 – 15 €', when: 'Barra de la planta baja sin reserva; a las 14:00 ya ha pasado el pico.', plan: 'Dom 14:00–14:30' },
+  { city: 'Venecia', name: 'Bacareto da Lele', zone: 'Santa Croce · Campo dei Tolentini (junto a Piazzale Roma)', type: 'Bacaro · panini y vino', hours: 'Desde primera hora de la mañana; cierre temprano y suele cerrar domingos', order: 'Panini mini (≈ 1,50 €) y ombra de vino (≈ 1,20 €)', price: '5 – 8 €', when: 'Miércoles por la mañana, de camino a Santa Lucia: panini para el viaje.', plan: 'Mié 09:35' },
+  { city: 'Venecia', name: 'Cantina Do Mori', zone: 'San Polo · junto al mercado de Rialto', type: 'Bacaro histórico', hours: 'Mañana y tarde, cierre hacia las 19:30–20:00; suele cerrar domingos', order: 'Francobolli (mini tramezzini), cicchetti y ombra', price: '8 – 15 €', when: 'Domingo a las 20:00 tras Santo Stefano. Si está cerrado, Antico Forno en la misma zona.', plan: 'Dom 20:00', warn: 'Verificar apertura en domingo por la noche' },
+  { city: 'Venecia', name: 'Antico Forno', zone: 'San Polo · Ruga Rialto', type: 'Pizza al taglio', hours: 'Mediodía y noche, aprox. 11:30–21:30', order: 'Porción de pizza de masa gruesa (focaccia)', price: '5 – 10 €', when: 'Cualquier hora; ideal para llevar.', plan: 'Lun 14:00 · plan B Dom 20:00' },
+  { city: 'Venecia', name: 'L’ Bacaro de’ Bischeri', zone: 'Zona Rialto (verificar ubicación)', type: 'Bacaro · cicchetti', hours: 'Verificar en Google Maps', order: 'Cicchetti variados y vino de la casa', price: '8 – 15 €', when: 'Alternativa a Antico Forno para comer de pie.', plan: 'Lun 14:00' },
+  { city: 'Venecia', name: 'Antico Gatoleto', zone: 'Castello · Campo Santa Marina', type: 'Ristorante pizzeria', hours: 'Mediodía y noche; cocina hasta ~22:00', order: 'Pizza o pasta casera', price: '20 – 30 €', when: 'Lunes a las 20:00, a ~5 min del alojamiento. Sin reserva: 19:45–20:00.', plan: 'Lun 20:00' },
+  { city: 'Venecia', name: 'Cà D’oro alla Vedova', zone: 'Cannaregio · Ramo Ca’ d’Oro (Strada Nova)', type: 'Osteria tradicional', hours: 'Mediodía y noche; suele cerrar un día entre semana', order: 'Polpette de carne en barra; pasta en mesa', price: 'Barra 8–15 € · mesa 25–35 €', when: 'Lunes a las 20:00 (Strada Nova, ~12 min). Sin reserva: 19:45–20:00; si no hay mesa, polpette en barra.', plan: 'Lun 20:00' },
+  { city: 'Venecia', name: 'Osteria Al Squero', zone: 'Dorsoduro · frente al Squero di San Trovaso', type: 'Cicchetti y spritz', hours: 'Desde media mañana hasta primera hora de la noche', order: 'Cicchetti de embutido, verduras, huevo o polpette + spritz', price: '6 – 12 €', when: 'Picoteo y comida tras el tour, cruzando el Puente de la Academia.', plan: 'Mar 12:15–13:30' },
+  { city: 'Venecia', name: 'Pasticceria Tonolo', zone: 'Dorsoduro · Calle San Pantalon', type: 'Pastelería histórica', hours: 'Mañana y tarde; suele cerrar lunes', order: 'Bollería veneciana y pastas con café', price: '3 – 6 €', when: 'Café y dulce tras Al Squero, a ~10 min. Festivo: confirmad apertura.', plan: 'Mar 13:45' },
+  { city: 'Venecia', name: 'Dal Moro’s Fresh Pasta', zone: 'Castello · Calle de la Casseleria (cerca de Santa Maria Formosa)', type: 'Pasta fresca para llevar', hours: 'Mediodía a noche, aprox. 12:00–21:00', order: 'Pasta fresca en caja: ragù, carbonara o pesto', price: '7 – 10 €', when: 'Recoger a las 19:30–19:45 (a ~5 min del alojamiento) y cenar en casa.', plan: 'Mar 19:30' },
+
+  { city: 'Florencia', name: 'Osteria Santo Spirito', zone: 'Oltrarno · Piazza Santo Spirito', type: 'Osteria toscana', hours: 'Mediodía y noche; cocina hasta tarde', order: 'Gnocchi gratinados al horno con trufa', price: '25 – 35 €', when: 'Sin reserva: 19:45–20:00. Muy solicitada.', plan: 'Mié 20:00 · Vie 20:00' },
+  { city: 'Florencia', name: 'Trattoria La Casalinga', zone: 'Oltrarno · Via dei Michelozzi (Santo Spirito)', type: 'Trattoria familiar', hours: 'Mediodía y noche; cierra domingos', order: 'Ribollita, pappa al pomodoro, peposo', price: '20 – 30 €', when: 'Sin reserva: 19:45–20:00; suele haber cola.', plan: 'Mié 20:00 · Vie 20:00' },
+  { city: 'Florencia', name: 'Ala Grande Caffè (Caffè Rosanò)', zone: 'San Marco – San Lorenzo · Via San Gallo 29R', type: 'Café y desayuno', hours: 'Desde primera hora de la mañana', order: 'Cappuccino y cornetto o brunch', price: '5 – 12 €', when: 'A las 9:30, de camino al Mercato Centrale.', plan: 'Jue 09:30' },
+  { city: 'Florencia', name: 'All’Antico Vinaio', zone: 'Centro · Via dei Neri', type: 'Schiacciata rellena', hours: 'Todo el día, aprox. 10:00–22:00', order: 'La Favolosa o la del día', price: '8 – 12 €', when: 'Directos al acabar el tour de las 11:30; la cola avanza rápido.', plan: 'Jue 14:00' },
+  { city: 'Florencia', name: 'I’ Ritrovino De’ Servi', zone: 'Centro · Via dei Servi (Duomo – Santissima Annunziata)', type: 'Vinería', hours: 'Tarde y noche', order: 'Tabla de embutidos y quesos toscanos con copa de vino', price: '10 – 20 €', when: 'Aperitivo de 17:00 a 19:00.', plan: 'Jue 16:00–18:30' },
+  { city: 'Florencia', name: 'Trattoria ZàZà', zone: 'San Lorenzo · Piazza del Mercato Centrale', type: 'Trattoria toscana', hours: 'Mediodía y noche; cierra tarde', order: 'Tagliata, pasta con trufa, ribollita', price: '25 – 35 €', when: 'Cena tardía tras el tour nocturno (~21:15); confirmad cierre de cocina.', plan: 'Jue ~21:15' },
+  { city: 'Florencia', name: 'Mercato Centrale', zone: 'San Lorenzo', type: 'Mercado y food hall', hours: 'Planta baja: mañanas (hasta ~14:00–15:00), domingo cerrado · Planta alta: todo el día hasta medianoche', order: 'Abajo producto local; arriba pasta fresca, pizza y lampredotto', price: '10 – 18 €', when: 'Planta baja por la mañana; planta alta como comodín a cualquier hora.', plan: 'Mié 15:00 · Jue 10:15 y ~21:15' },
+  { city: 'Florencia', name: 'Trattoria Mario', zone: 'San Lorenzo · Via Rosina 2r', type: 'Trattoria desde 1953', hours: 'Solo mediodía de lunes a sábado (aprox. 12:00–15:30)', order: 'Ribollita, bistecca (por peso), trippa', price: '18 – 30 €', when: 'Llegad sobre las 13:45: sin reserva y con cola. Efectivo por si acaso.', plan: 'Vie 14:00' },
+  { city: 'Florencia', name: 'Da Nerbone', zone: 'San Lorenzo · planta baja del Mercato Centrale', type: 'Puesto histórico de lampredotto', hours: 'Mañanas hasta ~14:00; domingo cerrado', order: 'Panino de lampredotto o de bollito «bagnato»', price: '5 – 8 €', when: 'Media mañana, con el desayuno del jueves.', plan: 'Jue 10:15–11:15' },
+
+  { city: 'Pisa', name: 'I Porci Comodi', zone: 'Centro histórico, entre la Torre y Borgo Stretto', type: 'Salumeria · panini', hours: 'Mediodía (verificar)', order: 'Schiacciata con embutido toscano', price: '7 – 10 €', when: 'Sobre las 14:00, de vuelta de Piazza dei Miracoli hacia el centro.', plan: 'Sáb ~14:00' }
+];
+let foodCity = 'Todas';
+const foodTheme = c => c === 'Venecia' ? { bar: 'from-emerald2-500 to-emerald2-300', tag: 'bg-emerald2-100 text-emerald2-700', emoji: '🛶' }
+  : c === 'Florencia' ? { bar: 'from-coral-500 to-coral-300', tag: 'bg-coral-100 text-coral-600', emoji: '🎨' }
+  : { bar: 'from-sun-400 to-sun-300', tag: 'bg-sun-300/60 text-ink', emoji: '🗼' };
+function renderFood() {
+  document.getElementById('food-filters').innerHTML = ['Todas', 'Venecia', 'Florencia', 'Pisa'].map(c =>
+    `<button data-c="${c}" class="food-chip px-4 py-2 rounded-full text-sm font-bold border-2 transition ${c === foodCity ? 'bg-coral-500 border-coral-500 text-white shadow-coral' : 'bg-white border-emerald2-100 text-ink hover:border-coral-400'}">${c} <span class="opacity-70">${c === 'Todas' ? food.length : food.filter(f => f.city === c).length}</span></button>`).join('');
+  document.querySelectorAll('.food-chip').forEach(b => b.addEventListener('click', () => { foodCity = b.dataset.c; renderFood(); }));
+  const field = (icon, label, val) => `<div class="flex gap-2 text-sm"><span class="shrink-0">${icon}</span><span><span class="text-ink/50 font-semibold">${label}:</span> ${val}</span></div>`;
+  document.getElementById('food-grid').innerHTML = food.filter(f => foodCity === 'Todas' || f.city === foodCity).map(f => {
+    const th = foodTheme(f.city);
+    return `
+    <article class="fade-in bg-white rounded-[28px] shadow-card hover:shadow-pop hover:-translate-y-1 transition overflow-hidden flex flex-col">
+      <div class="h-3 bg-gradient-to-r ${th.bar}"></div>
+      <div class="p-5 sm:p-6 flex flex-col flex-1">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-coral-500">${th.emoji} ${f.city} · ${f.plan}</span>
+            <h3 class="font-display text-xl font-extrabold leading-tight mt-1">${f.name}</h3>
+          </div>
+          <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-ink text-white whitespace-nowrap shrink-0">${f.price}</span>
+        </div>
+        <span class="self-start text-xs font-semibold px-2.5 py-1 rounded-full mt-2 ${th.tag}">${f.type}</span>
+        ${f.warn ? `<div class="mt-3 text-xs font-bold bg-coral-500 text-white rounded-xl px-3 py-2">⚠️ ${f.warn}</div>` : ''}
+        <div class="mt-4 grid gap-1.5 flex-1">
+          ${field('📍', 'Zona', `${f.zone} · ${ext(maps(f.name + ', ' + f.city), 'Maps')}`)}
+          ${field('🕐', 'Horario', f.hours)}
+          ${field('⭐', 'Qué pedir', `<b>${f.order}</b>`)}
+        </div>
+        <div class="mt-4 rounded-xl bg-emerald2-50 px-3 py-2.5 text-sm"><span class="font-extrabold text-emerald2-700">⏰ Cuándo ir:</span> ${f.when}</div>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+/* ================= ENTRADAS (FAQ) ================= */
+const faqs = [
+  { icon: '👀', city: 'Venecia', q: 'Mirador T Fondaco dei Tedeschi', price: 'Gratis · reservado', status: 'Reservado', a: 'Ya reservado para el <b>lunes 7 de diciembre a las 16:15 h</b>. Visita de 15 min: llegad 10–15 min antes con la reserva en el móvil. Calle del Fontego dei Tedeschi, 30124 Venezia.' },
+  { icon: '⛪', city: 'Venecia', q: 'Basílica de San Marcos', price: '3 € · sobre la marcha', status: 'Decidir allí', a: 'Entrada general de unos 3 €. Sin reserva: decidid en el momento según la cola y las ganas. Extras opcionales: Pala d’Oro (+5 €) y Museo con terraza (+7 €).' },
+  { icon: '📚', city: 'Venecia', q: 'Libreria Acqua Alta y Santa Maria della Salute', price: 'Gratis', status: 'Gratis', a: 'Las dos son gratuitas y sin reserva: la librería el lunes por la mañana y la Salute el martes por la tarde en Dorsoduro.' },
+  { icon: '🏛️', city: 'Venecia', q: 'Palacio Ducal', price: 'Gratis / 25–30 €', status: 'Opcional', a: 'La fachada y el Puente de los Suspiros, desde el Ponte della Paglia, se ven gratis. El interior cuesta 25–30 €.' },
+  { icon: '🔔', city: 'Florencia', q: 'Duomo de Florencia', price: 'Gratis / 20–30 €', status: 'Opcional', a: 'El interior de la catedral es gratuito (con cola). Subir a la cúpula o al campanile requiere un pase de 20–30 € con hora.' },
+  { icon: '🗿', city: 'Florencia', q: 'David de Miguel Ángel', price: 'Gratis / 13 € + 4 €', status: 'Opcional', a: 'Hay una copia gratuita a tamaño real en Piazza della Signoria. El original está en la Galería de la Academia: 13 € más 4 € de reserva.' },
+  { icon: '🗼', city: 'Pisa', q: 'Torre de Pisa y Duomo', price: 'Exterior gratis · Duomo sobre la marcha', status: 'Decidir allí', a: 'Piazza dei Miracoli, la Torre por fuera y el Baptisterio por fuera son gratis. El Duomo, sin reserva: ved la cola y decidid en el momento. Subir a la Torre (~20 €, con hora) suele agotarse: solo si hay hueco.' },
+  { icon: '🧳', city: 'Pisa', q: 'Consigna de equipaje en Pisa Centrale', price: '~6 € por maleta', status: 'Pagar allí', a: 'Dejad las maletas al llegar (~12:00) para recorrer Pisa sin ruedas por el adoquín, y recogedlas sobre las 18:30 antes del PisaMover. Confirmad el horario de cierre.' }
+];
+function renderFaq() {
+  const stCls = s => s === 'Reservado' ? 'bg-emerald2-500 text-white' : s === 'Gratis' ? 'bg-emerald2-100 text-emerald2-700' : s === 'Opcional' ? 'bg-gray-100 text-ink/70' : 'bg-sun-300 text-ink';
+  document.getElementById('faq').innerHTML = faqs.map((f, i) => `
+    <div class="faq-item bg-white rounded-3xl shadow-card border-2 border-transparent hover:border-emerald2-100 transition ${i === 0 ? 'faq-open' : ''}">
+      <button class="faq-btn w-full flex items-center gap-4 p-5 text-left">
+        <span class="w-12 h-12 rounded-2xl bg-emerald2-50 grid place-content-center text-2xl shrink-0">${f.icon}</span>
+        <span class="flex-1 min-w-0">
+          <span class="flex items-center gap-2 flex-wrap"><span class="text-[11px] font-extrabold uppercase tracking-wider text-coral-500">${f.city}</span>${badge(f.status, stCls(f.status))}</span>
+          <span class="block font-display text-lg font-extrabold leading-tight mt-0.5">${f.q}</span>
+        </span>
+        <span class="faq-icon w-8 h-8 rounded-full bg-emerald2-50 text-emerald2-700 grid place-content-center font-bold text-lg transition shrink-0">+</span>
+      </button>
+      <div class="faq-body"><div class="overflow-hidden">
+        <div class="px-5 pb-5 -mt-1">
+          <span class="inline-block text-xs font-extrabold bg-ink text-white px-2.5 py-1 rounded-full mb-2">${f.price}</span>
+          <p class="text-sm text-ink/70 leading-relaxed">${f.a}</p>
+        </div>
+      </div></div>
+    </div>`).join('');
+  document.querySelectorAll('.faq-btn').forEach(b => b.addEventListener('click', () => b.parentElement.classList.toggle('faq-open')));
+}
+
+/* ================= GASTOS MENORES PREVISTOS ================= */
+const minor = [
+  { c: 'Bus Marco Polo → Piazzale Roma', calc: '10,00 € × 2', v: 20.00 },
+  { c: 'Tren Santa Lucia → Mestre', calc: '1,45 € × 2', v: 2.90 },
+  { c: 'Tranvía T1 Florencia', calc: '1,70 € × 2', v: 3.40 },
+  { c: 'Traghetto Santa Sofia', calc: '2,00 € × 2', v: 4.00 },
+  { c: 'Consigna Pisa', calc: '~6,00 € × 2 maletas', v: 12.00 },
+  { c: 'PisaMover', calc: '~6,50 € × 2', v: 13.00 },
+  { c: 'Propinas free tours', calc: '10 € × 2 pers. × 3 tours', v: 60.00 }
+];
+function renderMinor() {
+  const total = minor.reduce((a, m) => a + m.v, 0);
+  document.getElementById('minor-body').innerHTML = minor.map(m => `
+    <tr><td class="py-2 pr-2 font-semibold">${m.c}</td><td class="py-2 pr-2 text-ink/60 whitespace-nowrap">${m.calc}</td><td class="py-2 text-right font-bold whitespace-nowrap">${eur(m.v)}</td></tr>`).join('');
+  document.getElementById('minor-foot').innerHTML = `
+    <tr class="border-t-2 border-emerald2-300"><td class="pt-3 font-extrabold" colspan="2">Total previsto (2 personas)</td><td class="pt-3 text-right font-display text-xl font-extrabold text-emerald2-600 whitespace-nowrap">${eur(total)}</td></tr>
+    <tr><td class="pt-1 text-xs text-ink/50" colspan="2">Opcional: vaporetto suelto el domingo (9,50 € × 2)</td><td class="pt-1 text-right text-xs font-bold text-ink/60 whitespace-nowrap">+ ${eur(19)}</td></tr>`;
+}
+
+/* ================= TRICOUNT COMPARTIDO (Netlify Functions + Blobs) ================= */
+// Con el servidor disponible, la lista vive en Netlify y la ve cualquiera con el enlace.
+// Sin servidor (p. ej. abriendo el archivo en local), funciona en modo local como antes.
+const API = '/api/expenses';
+const sync = { online: false, pinRequired: false, pin: store.get('tc_pin', ''), timers: {}, lastOk: null, migrateChecked: false };
+const statusStyle = s => s === 'Pagado' ? 'bg-emerald2-100 text-emerald2-700' : s === 'Estimado' ? 'bg-sun-300/50 text-ink' : 'bg-coral-100 text-coral-600';
+const isEditing = () => { const a = document.activeElement; return !!a && document.getElementById('expense-list').contains(a) && a.matches('input, select'); };
+const hhmm = d => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+function setSync(text, tone) {
+  const el = document.getElementById('sync-status'); if (!el) return;
+  const cls = { ok: 'bg-emerald2-50 text-emerald2-700', warn: 'bg-sun-300/40 text-ink', err: 'bg-coral-100 text-coral-600', busy: 'bg-gray-100 text-ink/60' }[tone] || '';
+  el.className = `text-xs font-bold rounded-full px-3 py-1.5 ${cls}`;
+  el.textContent = text;
+}
+
+async function api(method, body, id) {
+  const res = await fetch(id ? `${API}?id=${encodeURIComponent(id)}` : API, {
+    method, cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', ...(sync.pin ? { 'x-pin': sync.pin } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const err = new Error(data.error || `Error ${res.status}`); err.status = res.status; throw err; }
+  return data;
+}
+
+function writeError(err) {
+  if (err.status === 401) {
+    setSync('🔒 PIN incorrecto o sin indicar: el cambio no se ha guardado', 'err');
+    const box = document.getElementById('pin-box'); box.classList.remove('hidden'); box.classList.add('flex'); document.getElementById('tc-pin').focus();
+  } else if (err.status === 400) {
+    setSync(`⚠️ ${err.message}`, 'err');
+  } else {
+    setSync('⚠️ No se ha podido guardar: revisad la conexión', 'err');
+  }
+  loadExpenses(true, true);
+}
+
+async function loadExpenses(quiet, keepStatus) {
+  if (!quiet) setSync('Sincronizando…', 'busy');
+  try {
+    const data = await api('GET');
+    sync.online = window.tcOnline = true; sync.pinRequired = !!data.pinRequired; sync.lastOk = new Date();
+    const pb = document.getElementById('pin-box'); pb.classList.toggle('hidden', !sync.pinRequired); pb.classList.toggle('flex', sync.pinRequired);
+    if (!sync.migrateChecked) { sync.migrateChecked = true; checkLocalOnly(data.expenses); }
+    if (!isEditing() && !Object.keys(sync.timers).length) { state.expenses = data.expenses; save(); renderExpenses(); }
+    if (!keepStatus) setSync(`✓ Lista compartida · actualizada a las ${hhmm(sync.lastOk)}`, 'ok');
+  } catch (err) {
+    if (sync.online) { setSync('⚠️ Sin conexión: se reintentará en unos segundos', 'warn'); return; }
+    setSync('Modo local: los gastos solo se guardan en este navegador', 'warn');
+  }
+}
+
+function queueUpdate(e) {
+  if (!sync.online) return;
+  clearTimeout(sync.timers[e.id]);
+  sync.timers[e.id] = setTimeout(async () => {
+    delete sync.timers[e.id];
+    try {
+      setSync('Guardando…', 'busy');
+      await api('PUT', { name: e.name, amount: e.amount, payer: e.payer, status: e.status }, e.id);
+      setSync(`✓ Guardado para todos · ${hhmm(new Date())}`, 'ok');
+    } catch (err) { writeError(err); }
+  }, 700);
+}
+
+function renderExpenses() {
+  document.getElementById('expense-list').innerHTML = state.expenses.map(e => `
+    <div class="grid grid-cols-2 md:grid-cols-[1fr,150px,170px,130px,48px] gap-2 md:gap-3 px-4 sm:px-6 py-4 items-center" data-id="${esc(e.id)}">
+      <input class="cell-input col-span-2 md:col-span-1 font-semibold" data-f="name" value="${esc(e.name)}" aria-label="Concepto">
+      <input class="cell-input font-bold ${e.amount == null ? 'text-coral-500' : ''}" data-f="amount" type="number" step="0.01" min="0" value="${e.amount ?? ''}" placeholder="Pendiente" aria-label="Importe">
+      <select class="cell-input font-semibold ${e.payer === 'Patri' ? 'text-emerald2-600' : 'text-coral-500'}" data-f="payer" aria-label="Pagado por">
+        <option ${e.payer === 'Patri' ? 'selected' : ''}>Patri</option>
+        <option ${e.payer === 'Víctor' ? 'selected' : ''}>Víctor</option>
+      </select>
+      <select class="cell-input text-xs font-bold rounded-full ${statusStyle(e.status)}" data-f="status" aria-label="Estado">
+        ${['Pagado', 'Estimado', 'Pendiente'].map(s => `<option ${e.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+      </select>
+      <button class="del-btn justify-self-end w-10 h-10 rounded-full hover:bg-coral-50 text-ink/40 hover:text-coral-500 transition text-lg" aria-label="Eliminar">✕</button>
+    </div>`).join('') || '<p class="p-6 text-sm text-ink/50">No hay gastos todavía.</p>';
+
+  document.querySelectorAll('#expense-list [data-f]').forEach(el => {
+    const handler = () => {
+      const row = el.closest('[data-id]'), e = state.expenses.find(x => String(x.id) === row.dataset.id), f = el.dataset.f;
+      if (!e) return;
+      if (f === 'amount') {
+        e.amount = el.value === '' ? null : Math.max(0, parseFloat(el.value) || 0);
+        if (e.amount != null && e.status === 'Pendiente') e.status = 'Pagado';
+      } else if (f === 'name') {
+        if (!el.value.trim()) return;
+        e.name = el.value;
+      } else e[f] = el.value;
+      save(); updateTotals(); queueUpdate(e);
+      if (f === 'payer' || f === 'status') renderExpenses();
+    };
+    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
+    if (el.dataset.f === 'amount') el.addEventListener('change', renderExpenses);
+  });
+  document.querySelectorAll('.del-btn').forEach(b => b.addEventListener('click', async () => {
+    const id = b.closest('[data-id]').dataset.id;
+    const e = state.expenses.find(x => String(x.id) === id);
+    if (!e || !confirm(`¿Eliminar «${e.name}»${sync.online ? ' para todos' : ''}?`)) return;
+    if (sync.online) {
+      try { await api('DELETE', null, id); setSync(`✓ Eliminado para todos · ${hhmm(new Date())}`, 'ok'); }
+      catch (err) { return writeError(err); }
+    }
+    state.expenses = state.expenses.filter(x => String(x.id) !== id); save(); renderExpenses();
+  }));
+  updateTotals();
+}
+
+function updateTotals() {
+  const sum = p => state.expenses.filter(e => !p || e.payer === p).reduce((a, e) => a + (e.amount || 0), 0);
+  const total = sum(), patri = sum('Patri'), victor = sum('Víctor'), half = total / 2;
+  const balP = patri - half, balV = victor - half;
+  const pending = state.expenses.filter(e => e.amount == null).length;
+  document.getElementById('t-total').textContent = eur(total);
+  document.getElementById('t-pp').textContent = `${eur(half)} por persona`;
+  document.getElementById('t-patri').textContent = eur(patri);
+  document.getElementById('t-victor').textContent = eur(victor);
+  const balTxt = b => b > 0.005 ? `<span class="text-emerald2-600">Le deben ${eur(b)}</span>` : b < -0.005 ? `<span class="text-coral-500">Debe ${eur(-b)}</span>` : '<span class="text-ink/50">En paz</span>';
+  document.getElementById('t-patri-bal').innerHTML = balTxt(balP);
+  document.getElementById('t-victor-bal').innerHTML = balTxt(balV);
+  document.getElementById('t-settle').innerHTML = Math.abs(balP) < 0.005 ? '¡Cuentas cuadradas! 🎉'
+    : balP > 0 ? `Víctor → Patri<br><span class="text-emerald2-300 text-3xl">${eur(balP)}</span>`
+    : `Patri → Víctor<br><span class="text-coral-300 text-3xl">${eur(-balP)}</span>`;
+  document.getElementById('t-pending').textContent = pending ? `⚠️ ${pending} gasto(s) sin importe: el balance cambiará al completarlo.` : '';
+}
+
+document.getElementById('add-form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const name = document.getElementById('new-name').value.trim();
+  const amount = parseFloat(document.getElementById('new-amount').value);
+  if (!name || isNaN(amount)) return;
+  const rec = { name, amount: Math.max(0, amount), payer: document.getElementById('new-payer').value, status: 'Pagado' };
+  if (sync.online) {
+    try { setSync('Guardando…', 'busy'); const { expense } = await api('POST', rec); state.expenses.push(expense); setSync(`✓ Añadido para todos · ${hhmm(new Date())}`, 'ok'); }
+    catch (err) { return writeError(err); }
+  } else {
+    state.expenses.push({ id: Date.now(), ...rec });
+  }
+  save(); renderExpenses(); ev.target.reset();
+});
+
+/* Gastos que se quedaron guardados solo en este navegador (versiones anteriores de la guía) */
+const LEGACY_DEFAULTS = { 1: 143.34, 2: 19.60, 3: 36.47, 4: 173.69, 5: null };
+function checkLocalOnly(shared) {
+  if (store.get('tc_migrated', false)) return;
+  const legacy = store.get('v3_expenses', null);
+  if (!Array.isArray(legacy)) return;
+  const sharedIds = new Set(shared.map(x => String(x.id)));
+  const nuevos = legacy.filter(x => !(x.id in LEGACY_DEFAULTS) && !sharedIds.has(String(x.id)));
+  const cambios = legacy.filter(x => (x.id in LEGACY_DEFAULTS)).map(x => {
+    const s = shared.find(y => y.id === `init-${x.id}`);
+    return s && (s.amount !== x.amount || s.payer !== x.payer || s.status !== x.status) && x.amount !== LEGACY_DEFAULTS[x.id] ? { id: s.id, amount: x.amount, payer: x.payer, status: x.status } : null;
+  }).filter(Boolean);
+  if (!nuevos.length && !cambios.length) return;
+  const box = document.getElementById('migrate-box');
+  box.innerHTML = `
+    <div class="rounded-2xl border-2 border-sun-400 bg-sun-300/25 p-4 flex flex-col md:flex-row md:items-center gap-3 justify-between">
+      <p class="text-sm"><b>Este navegador tiene datos que nunca se compartieron:</b> ${nuevos.length} gasto(s) nuevo(s)${cambios.length ? ` y ${cambios.length} importe(s) editado(s)` : ''} de la versión anterior de la guía.
+      ${nuevos.length ? `<span class="block text-ink/60 mt-1">${nuevos.map(x => esc(x.name)).join(' · ')}</span>` : ''}</p>
+      <div class="flex gap-2 shrink-0">
+        <button id="mig-up" class="rounded-full bg-emerald2-500 text-white font-bold text-sm px-4 py-2">Subir a la lista compartida</button>
+        <button id="mig-no" class="rounded-full bg-white border-2 border-gray-200 font-bold text-sm px-4 py-2">Descartar</button>
+      </div>
+    </div>`;
+  document.getElementById('mig-no').onclick = () => { store.set('tc_migrated', true); box.innerHTML = ''; };
+  document.getElementById('mig-up').onclick = async () => {
+    try {
+      setSync('Subiendo gastos…', 'busy');
+      for (const x of nuevos) await api('POST', { name: x.name, amount: x.amount, payer: x.payer, status: x.status || 'Pagado' });
+      for (const c of cambios) await api('PUT', { amount: c.amount, payer: c.payer, status: c.status }, c.id);
+      store.set('tc_migrated', true); box.innerHTML = '';
+      await loadExpenses();
+    } catch (err) { writeError(err); }
+  };
+}
+
+function initSync() {
+  const pinInput = document.getElementById('tc-pin');
+  pinInput.value = sync.pin;
+  pinInput.addEventListener('change', () => { sync.pin = pinInput.value.trim(); store.set('tc_pin', sync.pin); setSync(sync.pin ? 'PIN guardado en este navegador' : 'PIN borrado', 'ok'); });
+  document.getElementById('tc-refresh').addEventListener('click', () => loadExpenses());
+  loadExpenses();
+  setInterval(() => { if (!document.hidden) loadExpenses(true); }, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadExpenses(true); });
+}
+
+/* ================= CONSEJOS / CHECKLIST / EMERGENCIAS ================= */
+function renderArrival() {
+  document.getElementById('arrival-box').innerHTML = `
+    <div class="rounded-[28px] bg-gradient-to-br from-emerald2-50 to-white border-2 border-emerald2-300 p-5 sm:p-6 shadow-card">
+      <div class="flex items-center gap-3">
+        <span class="w-12 h-12 rounded-2xl bg-emerald2-500 text-white grid place-content-center text-2xl shadow-pop">🚌</span>
+        <div><div class="text-[11px] font-extrabold uppercase tracking-wider text-coral-500">Domingo · Aeropuerto Marco Polo</div>
+        <h3 class="font-display text-xl font-extrabold leading-tight">Bus al centro: Piazzale Roma</h3></div>
+      </div>
+      <div class="mt-4">${busCompare}</div>
+    </div>
+    <div class="rounded-[28px] bg-gradient-to-br from-coral-50 to-white border-2 border-coral-300 p-5 sm:p-6 shadow-card">
+      <div class="flex items-center gap-3">
+        <span class="w-12 h-12 rounded-2xl bg-coral-500 text-white grid place-content-center text-2xl shadow-coral">🏨</span>
+        <div><div class="text-[11px] font-extrabold uppercase tracking-wider text-coral-500">Alojamiento en Venecia</div>
+        <h3 class="font-display text-xl font-extrabold leading-tight">Locanda delle Acque · Calle San Marco 4491</h3></div>
+      </div>
+      <div class="mt-4">${hotelOptions}</div>
+      <div class="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-sm">${routeLink} ${ext(maps(PLACES.locanda.addr), 'Ver en el mapa')}</div>
+    </div>`;
+}
+const tips = [
+  { icon: '🛶', title: 'Traghetto: 2 € en efectivo', text: 'El cruce del Gran Canal en góndola de remo (Santa Sofia, lunes) solo se paga en efectivo. Llevad monedas.', color: 'bg-emerald2-50' },
+  { icon: '📅', title: '8 de diciembre, festivo', text: 'La Inmaculada es festivo en Italia: algunas tiendas y locales cierran o cambian el horario. El free tour se mantiene.', color: 'bg-coral-50' },
+  { icon: '🌅', title: 'Anochece muy pronto', text: 'En diciembre el sol se pone hacia las 16:30–16:40. Los miradores y atardeceres, antes de esa hora.', color: 'bg-sun-300/25' },
+  { icon: '🙋', title: 'Propinas de free tours', text: 'Los tours son «gratis» pero se paga propina al final, en efectivo: llevad billetes pequeños para los 3.', color: 'bg-emerald2-50' },
+  { icon: '🎫', title: 'Validar siempre', text: 'Bus, tranvía y trenes regionales en papel se validan antes de subir. Las multas son altas.', color: 'bg-coral-50' },
+  { icon: '💶', title: 'Coperto y propinas', text: 'En restaurantes de mesa suele cobrarse «coperto» (pan y servicio, 1–3 €/persona). La propina no es obligatoria.', color: 'bg-sun-300/25' },
+  { icon: '🏨', title: 'Tasa turística', text: 'Venecia y Florencia cobran tasa de estancia por persona y noche, normalmente al llegar al alojamiento.', color: 'bg-emerald2-50' },
+  { icon: '🔌', title: 'Enchufes', text: 'Tipos C, F y L a 230 V. Los cargadores españoles de clavija fina (tipo C) funcionan sin adaptador.', color: 'bg-coral-50' }
+];
+const checklist = [
+  'DNI / Pasaporte en vigor', 'Tarjeta Sanitaria Europea', 'Tarjetas de embarque Ryanair (ida y vuelta)', 'Equipaje de cabina medido',
+  'Cargadores y power bank', 'Billete bus Marco Polo → Piazzale Roma', 'Billete tren Santa Lucia → Mestre', 'Billete FlixBus 10:45 (Via Cà Marcello 15)',
+  'Billete tranvía T1 Florencia', 'Billete tren Firenze SMN → Pisa (11:00)', 'Reserva Mirador Fondaco (lun 16:15)', 'Free tour Venecia (mar 10:00)',
+  'Free tours Florencia (jue 11:30 y 19:15)', 'Reserva Locanda delle Acque', 'Reserva PLUS Florence', 'Billetes pequeños para propinas',
+  'Monedas: traghetto y consigna Pisa', 'Chaqueta y calzado impermeable', 'Neceser con líquidos ≤ 100 ml'
+];
+const emergency = [
+  { n: '112', l: 'Emergencias generales (Italia / UE)' },
+  { n: '113', l: 'Policía' },
+  { n: '118', l: 'Emergencia sanitaria' },
+  { n: '+39 06 684 0401', l: 'Embajada de España en Roma' },
+  { n: '+39 02 632 8831', l: 'Consulado General de España en Milán' }
+];
+function renderTips() {
+  document.getElementById('tips-grid').innerHTML = tips.map(t => `
+    <div class="${t.color} rounded-3xl p-5">
+      <div class="text-3xl">${t.icon}</div>
+      <h3 class="font-display text-lg font-extrabold mt-2">${t.title}</h3>
+      <p class="text-sm text-ink/70 mt-1">${t.text}</p>
+    </div>`).join('');
+  document.getElementById('emergency').innerHTML = emergency.map(e => `
+    <a href="tel:${e.n.replace(/\s/g, '')}" class="flex items-center justify-between gap-3 bg-white/15 hover:bg-white/25 rounded-2xl px-4 py-3 transition">
+      <span class="text-sm font-semibold">${e.l}</span><span class="font-display font-extrabold text-base sm:text-lg whitespace-nowrap">${e.n}</span>
+    </a>`).join('');
+}
+function renderChecklist() {
+  document.getElementById('checklist').innerHTML = checklist.map((c, i) => {
+    const on = !!state.checks[i];
+    return `<label class="flex items-center gap-3 rounded-2xl px-3 py-2.5 cursor-pointer transition ${on ? 'bg-emerald2-50 text-ink/50 line-through' : 'hover:bg-gray-50'}">
+      <input type="checkbox" class="check" data-i="${i}" ${on ? 'checked' : ''}><span class="text-sm font-semibold">${c}</span></label>`;
+  }).join('');
+  document.querySelectorAll('#checklist .check').forEach(c => c.addEventListener('change', () => {
+    c.checked ? state.checks[c.dataset.i] = true : delete state.checks[c.dataset.i]; save(); renderChecklist();
+  }));
+  const n = Object.keys(state.checks).length;
+  document.getElementById('check-count').textContent = `${n}/${checklist.length}`;
+  document.getElementById('check-bar').style.width = (n / checklist.length * 100) + '%';
+}
+document.getElementById('reset-btn').addEventListener('click', () => {
+  if (!confirm('¿Reiniciar el itinerario y la checklist? (Las cuentas no se tocan)')) return;
+  state.done = {}; state.checks = {}; save(); renderDay(); updateProgress(); renderChecklist();
+});
+
+/* ================= INIT ================= */
+renderReservas(); renderGallery(); renderTabs(); renderDay(); renderDayMap(); updateProgress();
+renderFood(); renderFaq(); renderMinor(); renderExpenses(); initSync(); renderArrival(); renderTips(); renderChecklist();
+</script>
+</body>
+</html>
